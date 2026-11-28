@@ -34,6 +34,6 @@ Fleet rule: **edit in the category repo first; repo `main` always equals live.**
 | hot-and-cold-lab | Netlify | hot-and-cold-lab | dashboard/API upload of folder |
 | levers-and-pulleys-lab | Netlify | levers-and-pulleys-lab | dashboard/API upload of folder |
 
-Note (Vercel): if the Vercel project is git-connected to its legacy per-app repo, sync the folder's files into that repo and push; Vercel rebuilds. If it is not git-connected, deploy the folder with the Vercel CLI from this repo.
+Note (Vercel): all nine Vercel playgrounds are git-connected to their legacy per-app repos (verified on each project's settings/git page, 2026-11-28; littlediesel connects to repo "LittleDiesel"). To update: sync the folder's files into that bound repo and push; Vercel rebuilds.
 
 Folders mirror the deployed web file set only. Repo-only files in legacy repos (tests, docs, QA evidence, LIVE-BASE.json) are intentionally not mirrored; they are not served.
