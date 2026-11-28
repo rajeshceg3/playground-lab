@@ -1,0 +1,39 @@
+# Updating an app
+
+Fleet rule: **edit in the category repo first; repo `main` always equals live.**
+
+1. Edit files in the app's folder here. Commit and push.
+2. Deploy the folder to the app's existing host project (binding table below). Never create a new project or change the URL.
+3. Run `scripts/verify-live.sh`. Every file must match live. If live was edited directly (drift), re-sync the folder from live first, then apply your change.
+
+## Deploy binding table
+
+| App | Host | Project | Deploy method |
+|---|---|---|---|
+| hanging-satellite | Cloudflare Pages | hanging-satellite | direct upload (`wrangler pages deploy <folder>`) |
+| jet-engine | Cloudflare Pages | jet-engine (domain jet-engine-2n4) | direct upload |
+| diesel-engine-playground | Cloudflare Pages | diesel-engine-playground | direct upload |
+| tides-playground | Cloudflare Pages | tides-playground | direct upload |
+| sky-clocks | Cloudflare Pages | sky-clocks | direct upload |
+| leaf-photosynthesis | Cloudflare Pages | leaf-photosynthesis | direct upload |
+| seasons-playground | Cloudflare Pages | seasons-playground | direct upload |
+| moonphases | Cloudflare Pages | moonphases (domain moonphases-226) | direct upload |
+| watercycle | Cloudflare Pages | watercycle (domain watercycle-435) | direct upload |
+| magnets-compass | Cloudflare Pages | magnets-compass | direct upload |
+| rainbow-light | Cloudflare Pages | rainbow-light | direct upload |
+| gears-teeth | Vercel | gears-teeth | see note |
+| float-or-sink | Vercel | float-or-sink | see note |
+| push-pull-stop | Vercel | push-pull-stop | see note |
+| round-path | Vercel | round-path | see note |
+| slippery-slopes | Vercel | slippery-slopes | see note |
+| strong-shape | Vercel | strong-shape | see note |
+| hot-mountain | Vercel | hot-mountain | see note |
+| little-pump | Vercel | little-pump | see note |
+| littlediesel | Vercel | littlediesel | see note |
+| day-night-globe-lab | Netlify | day-night-globe-lab | dashboard/API upload of folder |
+| hot-and-cold-lab | Netlify | hot-and-cold-lab | dashboard/API upload of folder |
+| levers-and-pulleys-lab | Netlify | levers-and-pulleys-lab | dashboard/API upload of folder |
+
+Note (Vercel): if the Vercel project is git-connected to its legacy per-app repo, sync the folder's files into that repo and push; Vercel rebuilds. If it is not git-connected, deploy the folder with the Vercel CLI from this repo.
+
+Folders mirror the deployed web file set only. Repo-only files in legacy repos (tests, docs, QA evidence, LIVE-BASE.json) are intentionally not mirrored; they are not served.

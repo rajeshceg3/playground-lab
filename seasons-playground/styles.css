@@ -1,0 +1,269 @@
+/* The Hanging Satellite - warm minimal, full-bleed 3D playground */
+
+@font-face {
+  font-family: 'Fraunces';
+  src: url('assets/fraunces-400.woff2') format('woff2');
+  font-weight: 400; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: 'Fraunces';
+  src: url('assets/fraunces-400i.woff2') format('woff2');
+  font-weight: 400; font-style: italic; font-display: swap;
+}
+@font-face {
+  font-family: 'Fraunces';
+  src: url('assets/fraunces-600.woff2') format('woff2');
+  font-weight: 600; font-style: normal; font-display: swap;
+}
+
+:root {
+  --ink: #181109;
+  --cream: #f3e7d3;
+  --cream-dim: #c9b795;
+  --amber: #f0a63c;
+  --amber-deep: #b4762a;
+  --terracotta: #c96f4a;
+  --pill-border: rgba(243, 231, 211, .26);
+  --pill-bg: rgba(24, 17, 9, .42);
+  --dock-pad-b: max(14px, env(safe-area-inset-bottom));
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+html, body {
+  margin: 0; height: 100%; overflow: hidden;
+  background:
+    radial-gradient(120% 90% at 50% 12%, #2a1d11 0%, #1c130b 46%, #120c06 100%);
+  color: var(--cream);
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  touch-action: manipulation;
+}
+
+#stage { position: fixed; inset: 0; z-index: 0; }
+#stage canvas { display: block; touch-action: none; }
+
+/* ---------- header ---------- */
+
+#hud {
+  position: fixed; top: 0; left: 0; right: 0;
+  display: flex; align-items: center; justify-content: flex-end;
+  padding: max(12px, env(safe-area-inset-top)) 14px 0;
+  pointer-events: none; z-index: 5;
+}
+#corner { display: flex; gap: 8px; pointer-events: auto; }
+.pill {
+  min-width: 44px; height: 44px; padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--pill-border);
+  background: var(--pill-bg);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  color: var(--cream-dim);
+  font-size: 15px; line-height: 1;
+  cursor: pointer;
+  transition: transform .16s cubic-bezier(.34,1.56,.64,1), opacity .2s;
+}
+.pill:active { transform: scale(.92); }
+.pill:disabled { opacity: .32; transform: none; cursor: default; }
+#btnInfo { font-family: 'Fraunces', Georgia, serif; font-style: italic; font-weight: 600; }
+
+
+/* soft scrim so the callout never fights the scene */
+#scrim {
+  position: fixed; left: 0; right: 0; bottom: 0; height: 200px;
+  background: linear-gradient(to top, rgba(16,11,5,.92) 0%, rgba(16,11,5,.55) 45%, transparent 100%);
+  pointer-events: none; z-index: 4;
+}
+
+/* ---------- dock ---------- */
+
+#dock {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 6;
+  padding: 0 16px var(--dock-pad-b);
+  display: flex; flex-direction: column; gap: 8px;
+  pointer-events: none;
+}
+#dock > * { pointer-events: auto; }
+#dock #callout, #dock #hint {
+  pointer-events: none;
+  user-select: none; -webkit-user-select: none;
+}
+
+#callout {
+  min-height: 44px;
+  display: flex; align-items: flex-end; justify-content: center;
+  text-align: center;
+  font-family: 'Fraunces', Georgia, serif;
+  font-style: italic; font-size: 18px; line-height: 1.3;
+  color: var(--cream);
+  text-shadow: 0 1px 10px rgba(0,0,0,.55);
+  padding: 0 8px;
+  opacity: 0; transform: translateY(6px);
+  transition: opacity .45s ease, transform .45s ease;
+}
+#callout.show { opacity: 1; transform: none; }
+
+
+#btnNext {
+  width: 100%; min-height: 56px;
+  border: none; border-radius: 16px;
+  background: var(--amber); color: #241708;
+  font-size: 17px; font-weight: 700; letter-spacing: .01em;
+  font-family: inherit;
+  box-shadow: 0 3px 0 var(--amber-deep), 0 10px 24px rgba(0,0,0,.38);
+  cursor: pointer;
+  transform: translateY(0);
+  transition: transform .22s cubic-bezier(.34,1.56,.64,1), box-shadow .22s, opacity .25s, background .25s;
+}
+#btnNext:active {
+  transform: scale(.965) translateY(2px);
+  box-shadow: 0 1px 0 var(--amber-deep), 0 4px 10px rgba(0,0,0,.3);
+}
+#btnNext:disabled {
+  background: rgba(243,231,211,.14); color: rgba(243,231,211,.45);
+  box-shadow: none; cursor: default; transform: none;
+}
+#btnNext.ready {
+  animation: nudge 1s ease .15s 1;
+}
+@keyframes nudge {
+  0% { transform: translateY(0); }
+  35% { transform: translateY(-4px); }
+  70% { transform: translateY(1px); }
+  100% { transform: translateY(0); }
+}
+
+
+#btnNext { margin-top: 6px; }
+
+/* ---------- ground windows ---------- */
+.gwin[hidden] { display: none !important; }
+.gwin {
+  position: fixed; top: calc(max(12px, env(safe-area-inset-top)) + 54px); left: 14px;
+  width: 116px; height: 116px; border-radius: 50%; overflow: hidden;
+  border: 1px solid var(--pill-border);
+  box-shadow: 0 6px 18px rgba(0,0,0,.4);
+  z-index: 3; background: #1c130b;
+}
+#g2 { left: 138px; }
+.gwin canvas, #stage canvas { display: block; width: 100%; height: 100%; }
+.gwin.big, #stage.big { inset: 0; width: auto; height: auto; border-radius: 0; border: none; box-shadow: none; z-index: 1; }
+#stage.pip {
+  inset: auto; top: calc(max(12px, env(safe-area-inset-top)) + 54px); left: 14px;
+  width: 116px; height: 116px; border-radius: 50%; overflow: hidden;
+  border: 1px solid var(--pill-border); box-shadow: 0 6px 18px rgba(0,0,0,.4); z-index: 3;
+  background: radial-gradient(120% 90% at 50% 12%, #2a1d11 0%, #120c06 100%);
+}
+.swap { animation: fadein .45s ease 1; }
+@keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
+
+/* ---------- tilt dial ---------- */
+#dialWrap[hidden] { display: none !important; }
+#dialWrap {
+  position: fixed; right: 12px; top: 50%; transform: translateY(-62%);
+  z-index: 5;
+}
+#dial { position: relative; width: 52px; height: min(40vh, 280px); touch-action: none; cursor: grab; outline: none; }
+#dial:active { cursor: grabbing; }
+#dialTrack {
+  position: absolute; left: 50%; top: 0; bottom: 0; width: 6px; transform: translateX(-50%);
+  border-radius: 999px; background: linear-gradient(to bottom, rgba(240,166,60,.5), rgba(243,231,211,.16));
+  border: 1px solid rgba(243,231,211,.18);
+}
+#dialKnob {
+  position: absolute; left: 50%; width: 44px; height: 44px; transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 30%, #f7d9a6, var(--amber) 58%, #cf8527);
+  border: 1px solid rgba(255,235,200,.55);
+  box-shadow: 0 3px 0 var(--amber-deep), 0 8px 18px rgba(0,0,0,.4);
+}
+#dialKnob::after { content: ''; position: absolute; inset: 14px; border-radius: 50%; border: 2px solid rgba(36,23,8,.4); }
+#dial:focus-visible #dialKnob { outline: 2px solid var(--cream); outline-offset: 3px; }
+
+/* ---------- info sheet ---------- */
+
+
+#sheet[hidden] { display: none !important; }
+#sheet {
+  position: fixed; inset: 0; z-index: 20;
+  background: rgba(10, 7, 3, .55);
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  display: flex; align-items: flex-end; justify-content: center;
+}
+#sheetCard {
+  width: 100%; max-width: 520px;
+  background: #221709;
+  border: 1px solid rgba(243,231,211,.14);
+  border-bottom: none;
+  border-radius: 22px 22px 0 0;
+  padding: 22px 22px calc(22px + env(safe-area-inset-bottom));
+  color: var(--cream);
+}
+#sheetCard h2 {
+  font-family: 'Fraunces', Georgia, serif; font-weight: 600;
+  font-size: 20px; margin: 0 0 10px;
+}
+#sheetCard h3 {
+  font-family: 'Fraunces', Georgia, serif; font-weight: 600;
+  font-size: 14px; margin: 18px 0 6px; color: var(--cream-dim);
+}
+#sheetCard p { font-size: 14.5px; line-height: 1.55; margin: 0; color: #e8dcc6; }
+#sheetCard .refs a { color: var(--amber); text-decoration: none; font-size: 14px; line-height: 1.8; }
+#btnCloseSheet {
+  margin-top: 18px; width: 100%; min-height: 48px;
+  border-radius: 14px; border: 1px solid var(--pill-border);
+  background: rgba(243,231,211,.1); color: var(--cream);
+  font-size: 15px; font-weight: 600; cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #btnNext, .pill, #callout { transition: none; animation: none !important; }
+  .swap { animation: none; }
+}
+#sheetCard p + p { margin-top: 10px; }
+#sheetCard .fine { font-size: 12.5px; color: var(--cream-dim); }
+#callout span { display: block; text-wrap: balance; }
+#callout em { font-style: italic; }
+#callout strong { font-weight: 600; color: var(--amber); font-style: normal; }
+
+/* interaction cues: wrong-tap chip flash + soft scrim pulse + dial idle pulse */
+#callout.chip-flash {
+  animation: chipFlash 0.7s ease-out;
+  border-radius: 8px;
+}
+@keyframes chipFlash {
+  0% { background: rgba(240, 166, 60, 0.35); }
+  100% { background: transparent; }
+}
+#dial.dial-pulse #dialKnob { animation: knobPulse 1.1s ease-out; }
+@keyframes knobPulse {
+  0%, 100% { box-shadow: 0 3px 0 var(--amber-deep), 0 8px 18px rgba(0,0,0,.4); }
+  40% { box-shadow: 0 3px 0 var(--amber-deep), 0 0 0 12px rgba(240,166,60,.32), 0 8px 18px rgba(0,0,0,.4); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #callout.chip-flash, #dial.dial-pulse #dialKnob { animation: none; }
+  #callout.chip-flash { background: rgba(240, 166, 60, 0.22); border-radius: 8px; }
+}
+
+/* prevent native mouse-drag takeover killing dial drags (pointercancel) */
+#dial, #dialTrack, #dialKnob { user-select: none; -webkit-user-select: none; -webkit-user-drag: none; }
+
+/* A control appears only when it can act. Slots stay fixed. */
+button.not-ready { visibility: hidden; pointer-events: none; }
+.pill:active, #btnNext:active { transform: none; filter: brightness(.9); }
+#btnNext.ready { animation: none; }
+#sheetCard { max-height: calc(100dvh - 20px); overflow-y: auto; overscroll-behavior: contain; }
+#sheetCard .fine { font-size: 14px; }
+#sheetCard .refs a { display: flex; align-items: center; min-height: 44px; line-height: 1.4; }
+#sheetCard .refs br { display: none; }
+button:focus-visible, a:focus-visible { outline: 2px solid var(--cream); outline-offset: 3px; }
+/* Quiet controls stay legible over the bright ground view. */
+.pill { background: rgba(24,17,9,.86); color: var(--cream); }
+#stage.orbitview { top: 194px; bottom: 150px; }
+@media (max-height: 600px) {
+  .gwin, #stage.pip { width: 84px; height: 84px; }
+  #g2 { left: 106px; }
+  #stage.orbitview { top: 158px; bottom: 136px; }
+}
+@media (max-height: 430px) and (min-width: 600px) {
+  #stage.orbitview { top: 58px; bottom: 112px; left: 204px; }
+}

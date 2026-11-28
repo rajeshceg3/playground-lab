@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tides</title>
+<link rel="icon" href="data:,">
+<meta name="description" content="An immersive 3D playground: what pulls the sea up the beach, twice a day?">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="stage" aria-label="3D playground"></div>
+
+<header id="hud">
+  <nav id="corner" aria-label="Quiet controls">
+    <button id="btnBack" class="pill" aria-label="Back one step" hidden>&larr;</button>
+    <button id="btnReset" class="pill" aria-label="Start over">&#8634;</button>
+    <button id="btnTheme" class="pill" type="button">Light</button>
+    <button id="btnInfo" class="pill" aria-label="About this playground">i</button>
+  </nav>
+</header>
+
+<div id="scrim"></div>
+<footer id="dock">
+  <div id="callout" aria-live="polite"></div>
+  <div id="dots" aria-hidden="true"></div>
+  <div id="hint" role="status"></div>
+  <div id="primarySlot"><button id="btnNext" hidden><span id="nextLabel">Next</span></button></div>
+</footer>
+
+<div id="sheet" hidden>
+  <div id="sheetCard" role="dialog" aria-modal="true" aria-label="About">
+    <h2>About this playground</h2>
+    <p>Water in the sea is pulled by the Moon's gravity. The pull is strongest on the near side of the Earth and weakest on the far side, so the ocean is stretched into two bulges, one facing the Moon and one facing away. As the Earth turns under them, a beach meets a bulge twice a day. The Sun adds a smaller pull, about half as strong.</p>
+    <p class="note">The Moon and Sun are drawn close and the bulges are made much bigger than real, so you can see them. Real ocean bulges are tiny next to the size of the Earth.</p>
+    <h3>References</h3>
+    <p class="refs">
+      <a href="https://oceanservice.noaa.gov/education/tutorial_tides/tides03_gravity.html" target="_blank" rel="noopener">NOAA: Gravity, inertia and the two bulges</a><br>
+      <a href="https://oceanservice.noaa.gov/education/tutorial_tides/tides05_lunarday.html" target="_blank" rel="noopener">NOAA: Frequency of tides, the lunar day</a><br>
+      <a href="https://oceanservice.noaa.gov/facts/springtide.html" target="_blank" rel="noopener">NOAA: Spring and neap tides</a>
+    </p>
+    <button id="btnCloseSheet">Close</button>
+  </div>
+</div>
+
+<script src="learning-theme.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>

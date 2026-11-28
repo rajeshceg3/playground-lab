@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Diesel Engine</title>
+<meta name="description" content="An immersive 3D playground: how a diesel engine moves mountains with no spark plug.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="stage" aria-label="3D playground"></div>
+
+<header id="hud">
+  <div id="wordmark">The Diesel Engine</div>
+  <nav id="corner" aria-label="Quiet controls">
+    <button id="btnBack" class="pill not-ready" inert aria-hidden="true" aria-label="Back one step" disabled>&larr;</button>
+    <button id="btnReset" class="pill not-ready" inert aria-hidden="true" aria-label="Start over">&#8634;</button>
+    <button id="btnMotion" class="pill" aria-label="Switch to still view">Ⅱ</button>
+    <button id="btnPalette" class="pill" aria-label="Switch to Dark palette">Dark</button>
+    <button id="btnInfo" class="pill" aria-label="About this playground">i</button>
+  </nav>
+</header>
+
+<div id="scrim"></div>
+<footer id="dock">
+  <div id="callout" aria-live="polite"></div>
+  <div id="statusRow">
+    <div id="dots" aria-hidden="true"></div>
+    <div id="hint"></div>
+  </div>
+  <button id="btnNext" class="not-ready" inert aria-hidden="true" disabled><span id="nextLabel">Next</span></button>
+</footer>
+
+<div id="sheet" hidden>
+  <div id="sheetCard" role="dialog" aria-modal="true" aria-label="About">
+    <h2>About this playground</h2>
+    <p>Everything here is play: push, pull and tap, and the engine answers.
+       A diesel needs no spark plug. It squeezes air until the air turns hot enough
+       to light the fuel all by itself. Air in, squeeze, boom, puff out - the
+       four-stroke cycle, over and over.</p>
+    <p>Sizes and timing are simplified so you can see them. A real diesel squeezes
+       its air into about a sixteenth of the room it started with, and each stroke
+       takes a split second.</p>
+    <h3>References</h3>
+    <p class="refs">
+      <a href="https://en.wikipedia.org/wiki/Diesel_engine" target="_blank" rel="noopener">Diesel engine</a><br>
+      <a href="https://en.wikipedia.org/wiki/Four-stroke_engine" target="_blank" rel="noopener">Four-stroke engine</a>
+    </p>
+    <button id="btnCloseSheet">Close</button>
+  </div>
+</div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

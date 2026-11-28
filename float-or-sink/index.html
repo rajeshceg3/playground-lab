@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Float or Sink</title>
+<meta name="description" content="Explore what floats and sinks with wood, stone, hollow balls and a little raft.">
+<script src="./learning-theme.js"></script>
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+<div id="stage" aria-label="3D playground"></div>
+
+<header id="hud">
+  <div id="wordmark">Float or Sink</div>
+  <nav id="corner" aria-label="Quiet controls">
+    <button id="btnBack" class="pill not-ready" inert aria-hidden="true" aria-label="Back one step" disabled>&larr;</button>
+    <button id="btnReset" class="pill not-ready" inert aria-hidden="true" aria-label="Start over">&#8634;</button>
+    <button id="btnInfo" class="pill" aria-label="About this playground">i</button>
+  </nav>
+</header>
+
+<button id="btnTheme" type="button">Dark</button>
+<div id="themeNotice" role="status" hidden></div>
+<div id="scrim"></div>
+<footer id="dock">
+  <div id="callout" aria-live="polite"></div>
+  <div id="statusRow">
+    <div id="dots" aria-hidden="true"></div>
+    <div id="hint"></div>
+  </div>
+  <div id="choices" role="group" aria-label="Choose a raft piece" hidden></div>
+  <button id="btnNext" class="not-ready" inert aria-hidden="true" disabled><span id="nextLabel">Next</span></button>
+</footer>
+
+<div id="sheet" hidden>
+  <div id="sheetCard" role="dialog" aria-modal="true" aria-label="About">
+    <h2>About this playground</h2>
+    <p>Water pushes upward on things in it. An object floats when it can displace its own weight in water. A hollow object can have a lower average density because it contains air. This playground uses illustrative materials, a simplified fresh-water model and a fixed load for the little boat. It does not simulate currents, leaks or capsizing. With reduced motion, actions show the same model at rest.</p>
+    <h3>References</h3>
+    <p class="refs">
+      <a href="https://openstax.org/books/college-physics-2e/pages/11-7-archimedes-principle" target="_blank" rel="noopener">Archimedes' principle</a><br>
+      <a href="https://www.noaa.gov/office-education/outreach-communication/hands-on-science-activities/build-a-boat" target="_blank" rel="noopener">Build a boat, NOAA</a>
+    </p>
+    <button id="btnCloseSheet">Close</button>
+  </div>
+</div>
+
+<div id="fade"></div>
+<script type="module" src="./main.js"></script>
+</body>
+</html>

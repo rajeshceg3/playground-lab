@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Slippery Slopes</title>
+<meta name="description" content="Explore friction and slopes with a wooden sled, two mats, and a landing challenge.">
+<script src="./learning-theme.js"></script>
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+<div id="stage" aria-label="3D playground"></div>
+
+<header id="hud">
+  <div id="wordmark">Slippery Slopes</div>
+  <nav id="corner" aria-label="Quiet controls">
+    <button id="btnBack" class="pill not-ready" inert aria-hidden="true" aria-label="Back one step" disabled>&larr;</button>
+    <button id="btnReset" class="pill not-ready" inert aria-hidden="true" aria-label="Start over">&#8634;</button>
+    <button id="btnInfo" class="pill" aria-label="About this playground">i</button>
+  </nav>
+</header>
+
+<button id="btnTheme" type="button">Dark</button>
+<div id="themeNotice" role="status" hidden></div>
+<div id="scrim"></div>
+<footer id="dock">
+  <div id="callout" aria-live="polite"></div>
+  <div id="statusRow">
+    <div id="dots" aria-hidden="true"></div>
+    <div id="hint"></div>
+  </div>
+  <div id="choices" role="group" aria-label="Your choice" hidden></div>
+  <button id="btnNext" class="not-ready" inert aria-hidden="true" disabled><span id="nextLabel">Next</span></button>
+</footer>
+
+<div id="sheet" hidden>
+  <div id="sheetCard" role="dialog" aria-modal="true" aria-label="About">
+    <h2>About this playground</h2>
+    <p>Everything here is play: slide, slip, and stop.
+       Gravity pulls a sled downhill. Friction between surfaces opposes sliding.
+       Rough ground rubs against the sled and slows it - that rubbing is friction.
+       The rides use a simplified model, not measured materials or real-world units. The ring is a landing marker, not a rigid hoop. With reduced motion, actions show the same model at rest.</p>
+    <h3>References</h3>
+    <p class="refs">
+      <a href="https://en.wikipedia.org/wiki/Friction" target="_blank" rel="noopener">Friction</a><br>
+      <a href="https://en.wikipedia.org/wiki/Inclined_plane" target="_blank" rel="noopener">Inclined plane</a>
+    </p>
+    <button id="btnCloseSheet">Close</button>
+  </div>
+</div>
+
+<div id="fade"></div>
+<script type="module" src="./main.js"></script>
+</body>
+</html>

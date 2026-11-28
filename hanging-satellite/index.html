@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Hanging Satellite</title>
+<meta name="description" content="An immersive 3D playground: hang a satellite in the sky so it never moves.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="stage" role="img" aria-label="Interactive Earth and satellite model. The main button provides every guided action; the scene also supports direct touch."></div>
+
+<header id="hud">
+  <div id="wordmark">The Hanging Satellite</div>
+  <nav id="corner" aria-label="Quiet controls">
+    <button id="btnBack" class="pill not-ready" inert aria-hidden="true" aria-label="Back one step" disabled>&larr;</button>
+    <button id="btnReset" class="pill not-ready" inert aria-hidden="true" aria-label="Start over">&#8634;</button>
+    <button id="btnMotion" class="pill" aria-label="Turn motion off" aria-pressed="true" title="Motion">&#10074;&#10074;</button>
+    <button id="btnPalette" class="pill" aria-label="Switch palette">Dark</button>
+    <button id="btnInfo" class="pill" aria-label="About this playground">i</button>
+  </nav>
+</header>
+
+<!-- Altitude dial: appears only on the steps that need it -->
+<div id="dialWrap" hidden>
+  <div id="dialReadout" aria-live="polite"></div>
+  <div id="dial" role="slider" aria-label="Orbit height" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0">
+    <div id="dialTrack"></div>
+    <div id="dialNotch"></div>
+    <div id="dialKnob"></div>
+  </div>
+</div>
+
+<div id="sceneActions" aria-label="Scene actions"></div>
+<div id="scrim"></div>
+<footer id="dock">
+  <div id="callout" aria-live="polite"></div>
+  <div id="statusRow">
+    <div id="dots" aria-hidden="true"></div><span id="stepCount" class="sr-only"></span>
+    <div id="hint"></div>
+  </div>
+  <button id="btnNext" class="not-ready" inert aria-hidden="true" disabled><span id="nextLabel">Next</span></button>
+</footer>
+
+<div id="sheet" hidden>
+  <div id="sheetCard" role="dialog" aria-modal="true" aria-label="About">
+    <h2>About this playground</h2>
+    <p>Everything here is play: throw, slide, spin and tap, and the sky answers.
+       A satellite that takes exactly one day to circle the Earth hangs over one spot.
+       That height - 35,786 km up, above the equator - is called a geostationary orbit.</p>
+    <h3>References</h3>
+    <p class="refs">
+      <a href="https://en.wikipedia.org/wiki/Geostationary_orbit" target="_blank" rel="noopener">Geostationary orbit</a><br>
+      <a href="https://en.wikipedia.org/wiki/Geosynchronous_orbit" target="_blank" rel="noopener">Geosynchronous orbit</a>
+    </p>
+    <button id="btnCloseSheet">Close</button>
+  </div>
+</div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

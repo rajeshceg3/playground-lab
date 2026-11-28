@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Jet Engine</title>
+<meta name="description" content="An immersive 3D playground: how a hollow tube throws an airliner across an ocean.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="stage" aria-label="3D playground"></div>
+
+<header id="hud">
+  <div id="wordmark">The Jet Engine</div>
+  <nav id="corner" aria-label="Quiet controls">
+    <button id="btnBack" class="pill not-ready" inert aria-hidden="true" aria-label="Back one step" disabled>&larr;</button>
+    <button id="btnReset" class="pill not-ready" inert aria-hidden="true" aria-label="Start over">&#8634;</button>
+    <button id="btnMotion" class="pill" aria-label="Switch to still view">Ⅱ</button>
+    <button id="btnPalette" class="pill" aria-label="Switch to Dark palette">Dark</button>
+    <button id="btnInfo" class="pill" aria-label="About this playground">i</button>
+  </nav>
+</header>
+
+<div id="scrim"></div>
+<footer id="dock">
+  <div id="callout" aria-live="polite"></div>
+  <div id="statusRow">
+    <div id="dots" aria-hidden="true"></div>
+    <div id="hint"></div>
+  </div>
+  <button id="btnNext" class="not-ready" inert aria-hidden="true" disabled><span id="nextLabel">Next</span></button>
+</footer>
+
+<div id="sheet" hidden>
+  <div id="sheetCard" role="dialog" aria-modal="true" aria-label="About">
+    <h2>About this playground</h2>
+    <p>A simplified turbojet, shown one idea at a time. In a running engine,
+       air flows through the compressor, burner, turbine and nozzle continuously.
+       The nozzle is not a shut-off valve. The forward movement here makes the
+       direction of thrust visible; it is not a measured acceleration.</p>
+    <p>The turbine and compressor share a shaft. The fuel adds heat; the nozzle
+       converts the remaining pressure and heat into a fast exhaust jet.
+       Airliner turbofans also move air around the core with a large fan.</p>
+    <h3>References</h3>
+    <p class="refs">
+      <a href="https://www.grc.nasa.gov/www/k-12/airplane/epr.html" target="_blank" rel="noopener">NASA Glenn: flow through a turbojet</a><br>
+      <a href="https://www.grc.nasa.gov/WWW/K-12/airplane/burner.html" target="_blank" rel="noopener">NASA Glenn: the burner</a><br>
+      <a href="https://en.wikipedia.org/wiki/Turbojet" target="_blank" rel="noopener">Turbojet</a><br>
+      <a href="https://en.wikipedia.org/wiki/Jet_engine" target="_blank" rel="noopener">Jet engine</a>
+    </p>
+    <button id="btnCloseSheet">Close</button>
+  </div>
+</div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

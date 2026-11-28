@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>The Round Path</title>
+<meta name="description" content="An immersive 3D playground: tap, connect, and light the lamp - find out why a battery's push only runs in a closed circle.">
+<!-- Light is the default. A saved Light/Dark choice is presentation only. -->
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('playground-color-mode-v1')||'light'}catch(e){document.documentElement.dataset.theme='light'}</script>
+<link rel="stylesheet" href="styles.css">
+<script src="playground-design-system.js"></script>
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>
+
+</head>
+<body>
+<div id="stage" aria-label="3D playground"></div>
+
+<header id="hud">
+  <div id="wordmark">The Round Path</div>
+  <button id="btnTheme" class="pill" type="button" aria-label="Color mode: Light. Switch to Dark"><span class="theme-icon" aria-hidden="true">\u2600</span><span id="themeLabel">Light</span></button>
+</header>
+
+<div id="modeNotice" role="status"></div>
+<div id="scrim"></div>
+<footer id="dock">
+  <div id="callout" aria-live="polite"></div>
+  <div id="statusRow">
+    <div id="dots" aria-hidden="true"></div>
+    <div id="hint"></div>
+  </div>
+  <div id="navRow">
+    <button id="btnBack" class="pill" aria-label="Back to the previous moment" disabled>&larr;</button>
+    <button id="btnNext" type="button"><span id="nextLabel">Next</span></button>
+  </div>
+</footer>
+
+
+
+<div id="fade"></div>
+<script type="module" src="main.js"></script>
+
+</body>
+</html>

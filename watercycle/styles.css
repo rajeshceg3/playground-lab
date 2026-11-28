@@ -1,0 +1,283 @@
+/* The Water Cycle - warm minimal, full-bleed 3D playground */
+
+@font-face {
+  font-family: 'Fraunces'; src: url('assets/fraunces-var.woff2') format('woff2');
+  font-weight: 100 900; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: 'Fraunces'; src: url('assets/fraunces-var-italic.woff2') format('woff2');
+  font-weight: 100 900; font-style: italic; font-display: swap;
+}
+
+:root {
+  --ink: #181109;
+  --cream: #f3e7d3;
+  --cream-dim: #c9b795;
+  --amber: #f0a63c;
+  --amber-deep: #b4762a;
+  --terracotta: #c96f4a;
+  --pill-border: rgba(243, 231, 211, .26);
+  --pill-bg: rgba(24, 17, 9, .42);
+  --dock-pad-b: max(14px, env(safe-area-inset-bottom));
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+html, body {
+  margin: 0; height: 100%; overflow: hidden;
+  background:
+    radial-gradient(120% 90% at 50% 12%, #2a1d11 0%, #1c130b 46%, #120c06 100%);
+  color: var(--cream);
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  touch-action: manipulation;
+}
+
+#stage { position: fixed; inset: 0; z-index: 0; }
+#stage canvas { display: block; touch-action: none; }
+
+/* ---------- header ---------- */
+
+#hud {
+  position: fixed; top: 0; left: 0; right: 0;
+  display: flex; align-items: center; justify-content: flex-end;
+  padding: max(12px, env(safe-area-inset-top)) 14px 0;
+  pointer-events: none; z-index: 5;
+}
+#corner { display: flex; gap: 8px; pointer-events: auto; }
+.pill {
+  min-width: 44px; height: 44px; padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--pill-border);
+  background: var(--pill-bg);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  color: var(--cream-dim);
+  font-size: 15px; line-height: 1;
+  cursor: pointer;
+  transition: transform .16s cubic-bezier(.34,1.56,.64,1), opacity .2s;
+}
+.pill:active { transform: scale(.92); }
+.pill:disabled { opacity: .32; transform: none; cursor: default; }
+#btnInfo { font-family: 'Fraunces', Georgia, serif; font-style: italic; font-weight: 600; }
+
+/* soft scrim so the callout never fights the scene */
+#scrim {
+  position: fixed; left: 0; right: 0; bottom: 0; height: 200px;
+  background: linear-gradient(to top, rgba(16,11,5,.92) 0%, rgba(16,11,5,.55) 45%, transparent 100%);
+  pointer-events: none; z-index: 4;
+}
+
+/* ---------- dock ---------- */
+
+#dock {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 6;
+  padding: 0 16px var(--dock-pad-b);
+  display: flex; flex-direction: column; gap: 8px;
+  pointer-events: none;
+}
+#dock > * { pointer-events: auto; }
+#dock #callout, #dock #dots { pointer-events: none; user-select: none; -webkit-user-select: none; }
+
+#callout {
+  min-height: 44px;
+  display: flex; align-items: flex-end; justify-content: center;
+  text-align: center;
+  font-family: 'Fraunces', Georgia, serif;
+  font-style: italic; font-size: 18px; line-height: 1.3;
+  color: var(--cream);
+  text-shadow: 0 1px 10px rgba(0,0,0,.55);
+  padding: 0 8px;
+  opacity: 0; transform: translateY(6px);
+  transition: opacity .45s ease, transform .45s ease;
+}
+#callout.show { opacity: 1; transform: none; }
+#callout span { display: block; text-wrap: balance; }
+#callout em { font-style: italic; }
+#callout strong { font-weight: 600; color: var(--amber); font-style: normal; }
+
+#dots { display: flex; gap: 7px; align-items: center; justify-content: center; min-height: 18px; }
+#dots i {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: rgba(243,231,211,.22);
+  transition: background .3s, transform .3s;
+}
+#dots i.done { background: var(--cream-dim); }
+#dots i.now { background: var(--amber); transform: scale(1.35); }
+
+#btnNext {
+  width: 100%; min-height: 56px;
+  border: none; border-radius: 16px;
+  background: var(--amber); color: #241708;
+  font-size: 17px; font-weight: 700; letter-spacing: .01em;
+  font-family: inherit;
+  box-shadow: 0 3px 0 var(--amber-deep), 0 10px 24px rgba(0,0,0,.38);
+  cursor: pointer;
+  transform: translateY(0);
+  transition: transform .22s cubic-bezier(.34,1.56,.64,1), box-shadow .22s, opacity .25s, background .25s;
+  margin-top: 6px;
+}
+#btnNext:active {
+  transform: scale(.965) translateY(2px);
+  box-shadow: 0 1px 0 var(--amber-deep), 0 4px 10px rgba(0,0,0,.3);
+}
+#btnNext:disabled {
+  background: rgba(243,231,211,.14); color: rgba(243,231,211,.45);
+  box-shadow: none; cursor: default; transform: none;
+}
+#btnNext.ready { animation: nudge 1s ease .15s 1; }
+@keyframes nudge {
+  0% { transform: translateY(0); }
+  35% { transform: translateY(-4px); }
+  70% { transform: translateY(1px); }
+  100% { transform: translateY(0); }
+}
+
+/* ---------- warmth dial ---------- */
+#dialWrap[hidden] { display: none !important; }
+#dialWrap {
+  position: fixed; right: 12px; top: 50%; transform: translateY(-62%);
+  z-index: 5;
+}
+#dial { position: relative; width: 52px; height: min(40vh, 280px); touch-action: none; cursor: grab; outline: none; }
+#dial:active { cursor: grabbing; }
+#dialTrack {
+  position: absolute; left: 50%; top: 0; bottom: 0; width: 6px; transform: translateX(-50%);
+  border-radius: 999px; background: linear-gradient(to bottom, rgba(240,166,60,.5), rgba(243,231,211,.16));
+  border: 1px solid rgba(243,231,211,.18);
+}
+#dialKnob {
+  position: absolute; left: 50%; width: 44px; height: 44px; transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 30%, #f7d9a6, var(--amber) 58%, #cf8527);
+  border: 1px solid rgba(255,235,200,.55);
+  box-shadow: 0 3px 0 var(--amber-deep), 0 8px 18px rgba(0,0,0,.4);
+}
+#dialKnob::after { content: ''; position: absolute; inset: 14px; border-radius: 50%; border: 2px solid rgba(36,23,8,.4); }
+#dial:focus-visible #dialKnob { outline: 2px solid var(--cream); outline-offset: 3px; }
+
+/* ---------- info sheet ---------- */
+
+#sheet[hidden] { display: none !important; }
+#sheet {
+  position: fixed; inset: 0; z-index: 20;
+  background: rgba(10, 7, 3, .55);
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  display: flex; align-items: center; justify-content: center;
+  padding: 12px 0;
+}
+#sheetCard {
+  width: 100%; max-width: 520px;
+  max-height: calc(100dvh - 24px - env(safe-area-inset-top));
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  background: #221709;
+  border: 1px solid rgba(243,231,211,.14);
+  border-radius: 22px;
+  padding: 22px 22px calc(22px + env(safe-area-inset-bottom));
+  color: var(--cream);
+}
+#sheetCard h2 {
+  font-family: 'Fraunces', Georgia, serif; font-weight: 600;
+  font-size: 20px; margin: 0 0 10px;
+}
+#sheetCard h3 {
+  font-family: 'Fraunces', Georgia, serif; font-weight: 600;
+  font-size: 14px; margin: 18px 0 6px; color: var(--cream-dim);
+}
+#sheetCard p { font-size: 14.5px; line-height: 1.55; margin: 0; color: #e8dcc6; }
+#sheetCard p + p { margin-top: 10px; }
+#sheetCard .refs a { color: var(--amber); text-decoration: none; font-size: 14px; line-height: 1.8; }
+#btnCloseSheet {
+  margin-top: 18px; width: 100%; min-height: 48px;
+  border-radius: 14px; border: 1px solid var(--pill-border);
+  background: rgba(243,231,211,.1); color: var(--cream);
+  font-size: 15px; font-weight: 600; cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #btnNext, .pill, #callout, #dots i { transition: none; animation: none !important; }
+}
+
+/* Subject adapter: sea blue, rain silver, warm sunlight. No fill crossfade. */
+:root {
+  --action: #1f6377; --action-ink: #f2fafc; --action-press: #174d5f;
+  --action-disabled: #d4e5e7; --action-disabled-ink: #425b65;
+  --water-focus: #0b6778; --water-surface: #f2f8fa; --water-edge: #7b9194;
+  --water-ink: #203f49; --water-muted: #49616b; --water-bg: #e1edf2;
+  --water-top: #edf6fa; --water-low: #d2e3ea;
+}
+:root[data-theme=dark] {
+  --action: #a2cedc; --action-ink: #102b3b; --action-press: #82b4c6;
+  --action-disabled: #284959; --action-disabled-ink: #bfd6df;
+  --water-focus: #d6eef5; --water-surface: #17384a; --water-edge: #8ba6b5;
+  --water-ink: #f0f4ec; --water-muted: #c2d7dc; --water-bg: #142e40;
+  --water-top: #1e4257; --water-low: #102737;
+}
+html, body { background: var(--water-bg); color: var(--water-ink); }
+body { background: var(--water-bg); }
+.pill, .learning-theme-choice {
+  border-color: var(--water-edge); background: var(--water-surface); color: var(--water-ink);
+  border-radius: 12px; box-shadow: none; backdrop-filter: none;
+}
+.pill:disabled { opacity: 1; color: var(--water-muted); border-style: dashed; }
+#btnTheme { color: var(--water-ink); background: var(--water-surface); border-color: var(--water-edge); border-radius: 12px; }
+#scrim { height: 205px; background: linear-gradient(to top,var(--water-bg) 4%,transparent 100%); }
+#callout { color: var(--water-ink); text-shadow: none; font-size: clamp(17px,2.4vw,21px); }
+#callout.complete { opacity: 0; transform: none; }
+#dots i { background: var(--water-edge); opacity: .35; }
+#dots i.done { background: var(--action); opacity: .65; }
+#dots i.now { background: var(--action); opacity: 1; }
+#btnNext, #btnCloseSheet {
+  color: var(--action-ink); background: var(--action); border: 0; border-radius: 14px;
+  box-shadow: 0 3px 0 var(--action-press),0 8px 18px #102b3b20;
+  transition: transform .18s cubic-bezier(.34,1.56,.64,1),box-shadow .18s;
+}
+#btnNext:active, #btnCloseSheet:active {
+  color: var(--action-ink); background: var(--action-press); transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--action-press);
+}
+#btnNext:disabled {
+  color: var(--action-disabled-ink); background: var(--action-disabled); box-shadow: none; transform: none;
+}
+button:focus-visible, a:focus-visible, #dial:focus-visible, #dial:focus-visible #dialKnob {
+  outline: 3px solid var(--water-focus); outline-offset: 3px;
+}
+#dialKnob { box-shadow: 0 2px 0 #956c34,0 5px 14px #102b3b30; }
+#dialTrack { background: linear-gradient(#dfa241,#a6bfc4); border-color: var(--water-edge); }
+#sheet { background: #102b3b77; }
+#sheetCard { color: var(--water-ink); background: var(--water-surface); border-color: var(--water-edge); }
+#sheetCard h3, #sheetCard p, #sheetCard .fine { color: var(--water-ink); }
+#sheetCard .fine { font-size: 14px; }
+#sheetCard .refs a {
+  color: var(--water-ink); font-size: 14px; line-height: 1.4; text-decoration: underline;
+  display: flex; align-items: center; min-height: 44px; margin: 3px 0;
+}
+#sheetCard .refs br { display: none; }
+@media (min-width:700px) { #dock { width: min(560px,100%); left: 50%; transform: translateX(-50%); bottom: 12px; } }
+@media(prefers-reduced-motion:reduce) { *,*::before,*::after { animation: none!important; transition: none!important; } }
+
+#sceneTarget[hidden] { display:none!important; }
+#sceneTarget {
+  position:fixed; z-index:3; width:48px; height:48px; padding:0; border:2px solid var(--water-focus);
+  border-radius:50%; background:transparent; transform:translate(-50%,-50%); touch-action:none;
+  box-shadow:0 0 0 5px var(--water-surface); opacity:.85; cursor:pointer;
+}
+#sceneTarget::before { content:''; position:absolute; inset:5px; border:1px solid var(--water-focus); border-radius:50%; opacity:.5; }
+#sceneTarget:not(:active) { animation: target-breathe 2.2s ease-in-out infinite; }
+@keyframes target-breathe { 50% { box-shadow:0 0 0 9px var(--water-surface); } }
+#sceneTarget:active { box-shadow:0 0 0 2px var(--water-surface); }
+
+/* Physical caption lane: scene and teaching text never share visible pixels. */
+#stage { bottom:var(--scene-floor,190px); }
+#dock { background:var(--water-bg); }
+#scrim { bottom:var(--scene-floor,190px); height:34px; background:linear-gradient(to top,var(--water-bg),transparent); }
+
+#callout.complete { visibility:hidden; }
+
+#dialKnob { background:radial-gradient(circle at 34% 30%,#f7d9a6,#f0ac4a 58%,#cf8527); }
+
+/* Unavailable controls are absent, not disabled placeholders. Slots never move. */
+#primarySlot { min-height:62px; width:100%; }
+.back-slot { display:block; width:44px; height:44px; }
+#btnNext[hidden], #btnBack[hidden] { display:none!important; }
+#btnNext.ready { animation:none; }
