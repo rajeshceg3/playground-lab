@@ -38,6 +38,6 @@ check slippery-slopes https://slippery-slopes.vercel.app
 check strong-shape https://strong-shape.vercel.app
 check tides-playground https://tides-playground.pages.dev
 check watercycle https://watercycle-435.pages.dev
-n=$(find . -type f -not -path './scripts/*' -not -name '*.md' | wc -l)
+n=$(find . -type f -not -path './.git/*' -not -path './scripts/*' -not -name '*.md' | wc -l)
 echo "checked folders; $n files in repo (incl. this table's apps)"
 [ "$fail" = 0 ] && echo "ALL FILES MATCH LIVE" || echo "FAILURES PRESENT"
