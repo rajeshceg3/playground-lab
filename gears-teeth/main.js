@@ -513,7 +513,9 @@ function acceptInput(event) {
 }
 // Quiet mechanical cues begin only after a learner's gesture.
 let soundContext;
+let muted=true;try{muted=localStorage.getItem('gt-mute')!=='0'}catch(e){}
 function playCue(kind='turn'){
+  if(muted)return;
   try{
     soundContext ||= new (window.AudioContext||window.webkitAudioContext)();
     soundContext.resume();
@@ -1170,3 +1172,9 @@ window.__gears = {
   reset: reset
 };
 window.__scene = scene;
+
+/* mute control (Blueprint shell pattern) */
+const muteBtn=document.getElementById('mute');
+function paintMute(){if(!muteBtn)return;muteBtn.classList.toggle('off',muted);muteBtn.setAttribute('aria-pressed',String(muted));muteBtn.setAttribute('aria-label',muted?'Sound is off, tap to unmute':'Sound is on, tap to mute');}
+muteBtn&&muteBtn.addEventListener('click',()=>{muted=!muted;try{localStorage.setItem('gt-mute',muted?'1':'0')}catch(e){}paintMute();if(!muted)playCue('turn');});
+paintMute();

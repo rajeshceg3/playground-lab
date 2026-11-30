@@ -274,6 +274,8 @@ body.nofx *, body.nofx *::before, body.nofx *::after {
 #btnBack svg { width:19px; height:19px; display:block; margin:auto; }
 #corner { gap:4px; }
 #corner .pill { background:transparent; border-color:transparent; }
+#corner .pill svg { width:20px; height:20px; }
+.pill.off { opacity:.45 }
 #corner .pill:hover { background:var(--pill-bg); border-color:var(--pill-border); }
 #sheetCard { background:var(--fade-bg); }
 #sheetCard p { color:var(--cream); }
