@@ -19,6 +19,7 @@ Fleet rule: **edit in the category repo first; repo `main` always equals live.**
 | seasons-playground | Cloudflare Pages | seasons-playground | direct upload |
 | moonphases | Cloudflare Pages | moonphases (domain moonphases-226) | direct upload |
 | watercycle | Cloudflare Pages | watercycle (domain watercycle-435) | direct upload |
+| who-eats-whom | Cloudflare Pages | who-eats-whom | direct upload |
 | magnets-compass | Cloudflare Pages | magnets-compass | direct upload |
 | rainbow-light | Cloudflare Pages | rainbow-light | direct upload |
 | gears-teeth | Vercel | gears-teeth | see note |

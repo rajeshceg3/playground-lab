@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Who Eats Whom</title>
+<meta name="description" content="Follow a food chain from the sun to a heron and see what happens when one link goes missing.">
+<script>try{if(localStorage.getItem("theme")==="dark")document.documentElement.setAttribute("data-theme","dark")}catch(e){}</script>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header id="top">
+  <h1>Who Eats Whom</h1>
+  <button id="btnTheme" class="pill" aria-label="Switch to dark theme">&#9790;</button>
+  <button id="btnReset" class="pill" aria-label="Start over">&#8634;</button>
+</header>
+<main id="stage-wrap">
+  <svg id="stage" viewBox="0 0 300 400" preserveAspectRatio="xMidYMid meet" role="img" aria-label="A food chain: sun, grass, grasshopper, frog and heron, with arrows pointing to each eater"></svg>
+</main>
+<section id="card" aria-live="polite">
+  <p id="line1"></p>
+  <p id="line2"></p>
+  <div id="tester" hidden>
+    <div id="verdict" role="status"></div>
+    <div id="switches"></div>
+  </div>
+</section>
+<footer id="dock">
+  <button id="btnBack" class="pill" aria-label="Back one step">&larr;</button>
+  <div id="dots" aria-hidden="true"></div>
+  <button id="btnNext">Next</button>
+</footer>
+<script src="app.js"></script>
+</body>
+</html>

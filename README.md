@@ -29,6 +29,7 @@ Interactive physics and nature playgrounds for kids. One folder per app; every f
 | strong-shape | https://strong-shape.vercel.app | Vercel |
 | tides-playground | https://tides-playground.pages.dev | Cloudflare Pages |
 | watercycle | https://watercycle-435.pages.dev | Cloudflare Pages |
+| who-eats-whom | https://who-eats-whom.pages.dev | Cloudflare Pages |
 
 New playground apps: add a folder here first, deploy from the folder, then add the row above.
 Verify any folder against live: `scripts/verify-live.sh`.
