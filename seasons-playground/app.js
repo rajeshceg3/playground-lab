@@ -58,7 +58,8 @@ const stageEl = document.getElementById('stage');
 const space = new View(stageEl, 36);
 const scene = space.scene;
 
-scene.add(new THREE.HemisphereLight(0xf7e8d0, 0x3a2a1c, 0.6));
+const spaceHemi = new THREE.HemisphereLight(0xf7e8d0, 0x3a2a1c, 0.6);
+scene.add(spaceHemi);
 const sunLight = new THREE.PointLight(0xffe2b8, 2.6, 0, 0);
 scene.add(sunLight);
 
@@ -70,7 +71,8 @@ scene.add(sunLight);
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  scene.add(new THREE.Points(g, new THREE.PointsMaterial({ color: 0xf7e6c8, size: 0.22, transparent: true, opacity: 0.7 })));
+  const stars = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xf7e6c8, size: 0.22, transparent: true, opacity: 0.7 }));
+  scene.add(stars);
 }
 
 // Sun
@@ -178,6 +180,7 @@ function buildArc(sign, ang) {
   for (let i = 0; i <= n; i++) { const a = ang * i / n; pts.push(new THREE.Vector3(-sign * Math.sin(a) * rr, Math.cos(a) * rr, 0)); }
   arcLine.geometry.dispose(); arcLine.geometry = new THREE.BufferGeometry().setFromPoints(pts);
 }
+
 
 /* =====================================================================
    GROUND VIEW: one patch of ground at noon
@@ -667,3 +670,22 @@ window.__seasons = {
   phase() { return routePhase; },
   enter,
 };
+/* ---------- theme: light by default, dark only as a remembered choice ---------- */
+const THEME_KEY = 'sp-theme';
+function applyTheme(mode, persist) {
+  const day = mode !== 'dark';
+  if (day) delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = 'dark';
+  const starPts = scene.children.find(o => o.isPoints);
+  if (starPts) { starPts.material.color.set(day ? 0x8a6d3b : 0xf7e6c8); starPts.material.opacity = day ? 0.5 : 0.7; }
+  orbit.material.color.set(day ? 0x6b5a3e : 0xf3e7d3);
+  axisMat.color.set(day ? 0x4a3a26 : 0xf3e7d3);
+  guideMat.color.copy(axisMat.color);
+  spaceHemi.groundColor.set(day ? 0x8a7048 : 0x3a2a1c);
+  const b = $('btnTheme');
+  b.innerHTML = day ? '&#9790;' : '&#9788;';
+  b.setAttribute('aria-label', day ? 'Use dark theme' : 'Use light theme');
+  b.setAttribute('aria-pressed', String(!day));
+  if (persist) try { localStorage.setItem(THEME_KEY, day ? 'light' : 'dark'); } catch (e) {}
+}
+$('btnTheme').addEventListener('click', () => applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark', true));
+{ let t = 'light'; try { t = localStorage.getItem(THEME_KEY) || 'light'; } catch (e) {} applyTheme(t, false); }

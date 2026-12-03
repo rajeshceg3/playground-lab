@@ -18,22 +18,55 @@
 
 :root {
   --ink: #181109;
-  --cream: #f3e7d3;
-  --cream-dim: #c9b795;
+  --cream: #241708;
+  --cream-dim: #6b5a3e;
   --amber: #f0a63c;
   --amber-deep: #b4762a;
   --terracotta: #c96f4a;
+  --pill-border: rgba(36, 23, 8, .24);
+  --pill-bg: rgba(255, 250, 238, .6);
+  --pill-solid: rgba(255, 250, 238, .88);
+  --page-bg: radial-gradient(120% 90% at 50% 12%, #fdf4de 0%, #f6e7c6 46%, #eedcb8 100%);
+  --pip-bg: radial-gradient(120% 90% at 50% 12%, #f8ebcf 0%, #e8d3a8 100%);
+  --gwin-bg: #f0e4c8;
+  --scrim-bg: linear-gradient(to top, rgba(248,238,218,.94) 0%, rgba(248,238,218,.6) 45%, transparent 100%);
+  --sheet-bg: rgba(58, 42, 20, .38);
+  --sheet-card: #faf3e2;
+  --sheet-border: rgba(36, 23, 8, .14);
+  --sheet-text: #3d2f1c;
+  --btn-quiet-bg: rgba(36, 23, 8, .07);
+  --btn-disabled-bg: rgba(36,23,8,.12);
+  --btn-disabled-ink: rgba(36,23,8,.4);
+  --callout-shadow: 0 1px 10px rgba(255,250,235,.7);
+  --dial-track: linear-gradient(to bottom, rgba(240,166,60,.5), rgba(36,23,8,.14));
+  --dock-pad-b: max(14px, env(safe-area-inset-bottom));
+}
+:root[data-theme="dark"] {
+  --cream: #f3e7d3;
+  --cream-dim: #c9b795;
   --pill-border: rgba(243, 231, 211, .26);
   --pill-bg: rgba(24, 17, 9, .42);
-  --dock-pad-b: max(14px, env(safe-area-inset-bottom));
+  --pill-solid: rgba(24,17,9,.86);
+  --page-bg: radial-gradient(120% 90% at 50% 12%, #2a1d11 0%, #1c130b 46%, #120c06 100%);
+  --pip-bg: radial-gradient(120% 90% at 50% 12%, #2a1d11 0%, #120c06 100%);
+  --gwin-bg: #1c130b;
+  --scrim-bg: linear-gradient(to top, rgba(16,11,5,.92) 0%, rgba(16,11,5,.55) 45%, transparent 100%);
+  --sheet-bg: rgba(10, 7, 3, .55);
+  --sheet-card: #221709;
+  --sheet-border: rgba(243,231,211,.14);
+  --sheet-text: #e8dcc6;
+  --btn-quiet-bg: rgba(243,231,211,.1);
+  --btn-disabled-bg: rgba(243,231,211,.14);
+  --btn-disabled-ink: rgba(243,231,211,.45);
+  --callout-shadow: 0 1px 10px rgba(0,0,0,.55);
+  --dial-track: linear-gradient(to bottom, rgba(240,166,60,.5), rgba(243,231,211,.16));
 }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
 html, body {
   margin: 0; height: 100%; overflow: hidden;
-  background:
-    radial-gradient(120% 90% at 50% 12%, #2a1d11 0%, #1c130b 46%, #120c06 100%);
+  background: var(--page-bg);
   color: var(--cream);
   font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
   touch-action: manipulation;
@@ -70,7 +103,7 @@ html, body {
 /* soft scrim so the callout never fights the scene */
 #scrim {
   position: fixed; left: 0; right: 0; bottom: 0; height: 200px;
-  background: linear-gradient(to top, rgba(16,11,5,.92) 0%, rgba(16,11,5,.55) 45%, transparent 100%);
+  background: var(--scrim-bg);
   pointer-events: none; z-index: 4;
 }
 
@@ -95,7 +128,7 @@ html, body {
   font-family: 'Fraunces', Georgia, serif;
   font-style: italic; font-size: 18px; line-height: 1.3;
   color: var(--cream);
-  text-shadow: 0 1px 10px rgba(0,0,0,.55);
+  text-shadow: var(--callout-shadow);
   padding: 0 8px;
   opacity: 0; transform: translateY(6px);
   transition: opacity .45s ease, transform .45s ease;
@@ -119,7 +152,7 @@ html, body {
   box-shadow: 0 1px 0 var(--amber-deep), 0 4px 10px rgba(0,0,0,.3);
 }
 #btnNext:disabled {
-  background: rgba(243,231,211,.14); color: rgba(243,231,211,.45);
+  background: var(--btn-disabled-bg); color: var(--btn-disabled-ink);
   box-shadow: none; cursor: default; transform: none;
 }
 #btnNext.ready {
@@ -142,7 +175,7 @@ html, body {
   width: 116px; height: 116px; border-radius: 50%; overflow: hidden;
   border: 1px solid var(--pill-border);
   box-shadow: 0 6px 18px rgba(0,0,0,.4);
-  z-index: 3; background: #1c130b;
+  z-index: 3; background: var(--gwin-bg);
 }
 #g2 { left: 138px; }
 .gwin canvas, #stage canvas { display: block; width: 100%; height: 100%; }
@@ -151,7 +184,7 @@ html, body {
   inset: auto; top: calc(max(12px, env(safe-area-inset-top)) + 54px); left: 14px;
   width: 116px; height: 116px; border-radius: 50%; overflow: hidden;
   border: 1px solid var(--pill-border); box-shadow: 0 6px 18px rgba(0,0,0,.4); z-index: 3;
-  background: radial-gradient(120% 90% at 50% 12%, #2a1d11 0%, #120c06 100%);
+  background: var(--pip-bg);
 }
 .swap { animation: fadein .45s ease 1; }
 @keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
@@ -166,8 +199,8 @@ html, body {
 #dial:active { cursor: grabbing; }
 #dialTrack {
   position: absolute; left: 50%; top: 0; bottom: 0; width: 6px; transform: translateX(-50%);
-  border-radius: 999px; background: linear-gradient(to bottom, rgba(240,166,60,.5), rgba(243,231,211,.16));
-  border: 1px solid rgba(243,231,211,.18);
+  border-radius: 999px; background: var(--dial-track);
+  border: 1px solid var(--pill-border);
 }
 #dialKnob {
   position: absolute; left: 50%; width: 44px; height: 44px; transform: translate(-50%, -50%);
@@ -185,14 +218,14 @@ html, body {
 #sheet[hidden] { display: none !important; }
 #sheet {
   position: fixed; inset: 0; z-index: 20;
-  background: rgba(10, 7, 3, .55);
+  background: var(--sheet-bg);
   -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
   display: flex; align-items: flex-end; justify-content: center;
 }
 #sheetCard {
   width: 100%; max-width: 520px;
-  background: #221709;
-  border: 1px solid rgba(243,231,211,.14);
+  background: var(--sheet-card);
+  border: 1px solid var(--sheet-border);
   border-bottom: none;
   border-radius: 22px 22px 0 0;
   padding: 22px 22px calc(22px + env(safe-area-inset-bottom));
@@ -206,12 +239,12 @@ html, body {
   font-family: 'Fraunces', Georgia, serif; font-weight: 600;
   font-size: 14px; margin: 18px 0 6px; color: var(--cream-dim);
 }
-#sheetCard p { font-size: 14.5px; line-height: 1.55; margin: 0; color: #e8dcc6; }
+#sheetCard p { font-size: 14.5px; line-height: 1.55; margin: 0; color: var(--sheet-text); }
 #sheetCard .refs a { color: var(--amber); text-decoration: none; font-size: 14px; line-height: 1.8; }
 #btnCloseSheet {
   margin-top: 18px; width: 100%; min-height: 48px;
   border-radius: 14px; border: 1px solid var(--pill-border);
-  background: rgba(243,231,211,.1); color: var(--cream);
+  background: var(--btn-quiet-bg); color: var(--cream);
   font-size: 15px; font-weight: 600; cursor: pointer;
 }
 
@@ -257,7 +290,7 @@ button.not-ready { visibility: hidden; pointer-events: none; }
 #sheetCard .refs br { display: none; }
 button:focus-visible, a:focus-visible { outline: 2px solid var(--cream); outline-offset: 3px; }
 /* Quiet controls stay legible over the bright ground view. */
-.pill { background: rgba(24,17,9,.86); color: var(--cream); }
+.pill { background: var(--pill-solid); color: var(--cream); }
 #stage.orbitview { top: 194px; bottom: 150px; }
 @media (max-height: 600px) {
   .gwin, #stage.pip { width: 84px; height: 84px; }

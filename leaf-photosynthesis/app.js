@@ -253,9 +253,9 @@ for (let b = 0; b < 8; b++) { const a = -0.9 + (b / 7) * 1.8; woodStart.push(V(M
    ===================================================================== */
 const KEYS = ['grow', 'door', 'co2', 'water', 'light', 'split', 'make', 'flow', 'wood'];
 const CAM = {
-  tree: { dir: V(0, 0.12, 1), halfW: 2.4, halfH: 3.45 },
-  leaf: { dir: V(0.1, 0.08, 1), halfW: 2.3, halfH: 1.65 },
-  wood: { dir: V(0.1, 0.14, 1), halfW: 2.3, halfH: 2.5 }
+  tree: { dir: V(0, 0.12, 1), halfW: 2.4, halfH: 3.45, halfHDesk: 4.3 },
+  leaf: { dir: V(0.1, 0.08, 1), halfW: 2.5, halfH: 3.1 },
+  wood: { dir: V(0.1, 0.14, 1), halfW: 2.3, halfH: 3.3 }
 };
 const BEATS = [
   { scene: 'tree', key: 'grow', dur: 4600, label: 'Let five years pass',
@@ -298,7 +298,7 @@ const S = { ...stateFor(0, 0) };
 let T = { ...S };
 const NUMKEYS = [...KEYS, 'wait', 'tx', 'ty', 'tz', 'zoom'];
 let sceneName = 'tree';
-let cur = 0, done = false, busy = false, acting = false, actStart = 0, actDur = 1, actA = 0;
+let cur = 0, done = false, busy = false, acting = false, actStart = 0, actDur = 1, actA = 0, revealed = false;
 
 /* ---------- view ---------- */
 let yaw = 0, pitch = 0, dragging = false, lx = 0, ly = 0;
@@ -320,21 +320,26 @@ renderer.domElement.addEventListener('pointercancel', endDrag);
 /* frame the teaching object in the open area between the hud and the dock:
    measure the real overlays instead of guessing a fixed shift (desktop audit:
    the fixed fraction let the pot sink behind the callout/dock) */
-const OA = { top: 70, bottom: 570, h: 500 };
+const OA = { top: 70, bottom: 570, h: 500, right: 1280 };
+const desktopMQ = window.matchMedia('(min-width: 1024px)');
 function measureOpen() {
   const h = window.innerHeight;
   const hudR = document.getElementById('hud').getBoundingClientRect();
   const dockR = document.getElementById('dock').getBoundingClientRect();
-  OA.top = Math.max(0, hudR.bottom, sceneName === 'leaf' ? legendEl.getBoundingClientRect().bottom : 0) + 16;
-  OA.bottom = Math.min(h, dockR.top) - 16;
+  const m = desktopMQ.matches ? 8 : 16; // desktop: give the model every spare px; mobile framing unchanged
+  const rail = dockR.top <= 0 && dockR.left > 0; // short-landscape: dock is a side rail, stage keeps full height
+  OA.top = Math.max(0, hudR.bottom) + m;
+  OA.bottom = rail ? h - m : Math.min(h, dockR.top) - m;
   OA.h = Math.max(140, OA.bottom - OA.top);
+  OA.right = rail ? Math.max(140, dockR.left - m) : window.innerWidth;
 }
 function resize() {
   const w = window.innerWidth, h = window.innerHeight;
   renderer.setSize(w, h); camera.aspect = w / h;
   measureOpen();
   const shift = h / 2 - (OA.top + OA.bottom) / 2; // positive shift moves the picture up
-  camera.setViewOffset(w, h, 0, shift, w, h);
+  const shiftX = (w - OA.right) / 2; // side rail: keep the model centered in the open stage, not under the caption
+  camera.setViewOffset(w, h, shiftX, shift, w, h);
   camera.updateProjectionMatrix();
 }
 window.addEventListener('resize', resize);
@@ -352,7 +357,9 @@ function placeCamera() {
   const f = CAM[sceneName];
   const th = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
   const thV = th * (OA.h / Math.max(1, window.innerHeight)); // the object gets the open band, not the full canvas
-  let dist = Math.max(f.halfH / thV, f.halfW / (th * camera.aspect)) * S.zoom;
+  const thH = th * camera.aspect * (OA.right / Math.max(1, window.innerWidth)); // and the open width beside a side rail
+  const halfH = (desktopMQ.matches && f.halfHDesk) ? f.halfHDesk : f.halfH; // desktop: fit the grown tree above the caption band; mobile framing unchanged
+  let dist = Math.max(halfH / thV, f.halfW / thH) * S.zoom;
   const aspectNow = window.innerWidth / Math.max(1, window.innerHeight);
   if (aspectNow < 0.75) dist *= 1.08; // retain the full teaching object on tall phones
   const dir = f.dir.clone().normalize();
@@ -366,8 +373,7 @@ function placeCamera() {
 function updateWorld(time) {
   treeG.visible = sceneName === 'tree'; leafG.visible = sceneName === 'leaf'; woodG.visible = sceneName === 'wood';
   const idle = reduced ? 0 : 1;
-  legendEl.classList.toggle('off', sceneName !== 'leaf');
-  legendEl.setAttribute('aria-hidden', String(sceneName !== 'leaf'));
+  legendEl.classList.toggle('off', sceneName === 'tree');
   if (treeG.visible) {
     const g = ease(S.grow);
     const h = 0.7 + 2.9 * g, r = 0.16 + 0.52 * g;
@@ -379,9 +385,8 @@ function updateWorld(time) {
   if (woodG.visible) updateWood(time, idle);
   updateGold(time, idle);
   const lt = sceneName === 'leaf' ? S.light : 1;
-  const night = document.documentElement.dataset.theme === 'dark';
-  sun.intensity = (sceneName === 'leaf' ? 0.7 + 1.0 * lt : 1.45) * (night ? 1.12 : 1);
-  hemi.intensity = (sceneName === 'leaf' ? 1.0 + 0.35 * lt : 1.25) * (night ? 1.05 : 1);
+  sun.intensity = sceneName === 'leaf' ? 0.7 + 1.0 * lt : 1.45;
+  hemi.intensity = sceneName === 'leaf' ? 1.0 + 0.35 * lt : 1.25;
 }
 
 const goldPosTmp = V(0, 0, 0);
@@ -527,38 +532,6 @@ function updateWood(time, idle) {
   woodG.rotation.y = idle * Math.sin(time * 0.25) * 0.05;
 }
 
-/* Preserve semantic atom colors; change leaf/wood materials and the light rig. */
-const themeMaterials = new Map();
-[treeG, leafG, woodG].forEach(g => g.traverse(o => {
-  const ms = Array.isArray(o.material) ? o.material : [o.material];
-  ms.forEach(m => { if (m?.isMeshStandardMaterial && !themeMaterials.has(m)) themeMaterials.set(m, {color:m.color.clone(),roughness:m.roughness}); });
-}));
-const themeButton = document.getElementById('btnTheme');
-function applyTheme(night) {
-  document.documentElement.dataset.theme = night ? 'dark' : 'light';
-  themeButton.textContent = night ? 'Light' : 'Dark';
-  themeButton.setAttribute('aria-label', night ? 'Switch to Light' : 'Switch to Dark');
-  themeButton.setAttribute('aria-pressed', String(night));
-  hemi.color.set(night ? 0xcbdcce : 0xfff4e0);
-  hemi.groundColor.set(night ? 0x607256 : 0x9a8a70);
-  ground.scale.set(0.7,1,0.7);
-  sun.color.set(night ? 0xffd89b : 0xfff0d0);
-  themeMaterials.forEach((base,m) => {
-    m.color.copy(base.color);
-    // Only natural surfaces change. Molecules and the gold tracking atom keep their code.
-    if ([skinMat,cellMat,chloroMat,pot.material,rim.material,soil.material,trunk.material,ground.material].includes(m)) {
-      if (night) m.color.multiplyScalar(m === ground.material ? 0.3 : m === chloroMat ? 1.08 : 1);
-      m.roughness = night ? Math.min(1,base.roughness + 0.1) : base.roughness;
-    }
-  });
-}
-applyTheme(document.documentElement.dataset.theme === 'dark');
-themeButton.addEventListener('click', () => {
-  const night = document.documentElement.dataset.theme !== 'dark';
-  applyTheme(night);
-  try { localStorage.setItem('leaf-theme',night ? 'dark' : 'light'); } catch {}
-});
-
 /* ---------- UI ---------- */
 const $ = (id) => document.getElementById(id);
 const callout = $('callout'), calloutText = $('calloutText'), btnNext = $('btnNext'), nextLabel = $('nextLabel'), btnBack = $('btnBack'), btnReset = $('btnReset'), btnInfo = $('btnInfo'), veil = $('veil'), dotsEl = $('dots');
@@ -566,8 +539,8 @@ const callout = $('callout'), calloutText = $('calloutText'), btnNext = $('btnNe
 const hintEl = $('hint'); let nudgeT = 0;
 function showHint(msg) { hintEl.textContent = msg; hintEl.classList.add('show'); }
 function hideHint() { hintEl.classList.remove('show'); }
-function pokeButton() {}
-function armNudge() { clearTimeout(nudgeT); }
+function pokeButton() { if (!reduced && btnNext.animate) btnNext.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.045)' }, { transform: 'scale(1)' }], { duration: 550, iterations: 2 }); }
+function armNudge() { clearTimeout(nudgeT); nudgeT = setTimeout(() => { if (!done && !busy) { showHint('Press \u201C' + BEATS[cur].label + '\u201D below'); pokeButton(); } }, 7000); }
 BEATS.forEach(() => dotsEl.appendChild(document.createElement('i')));
 let capTimer = 0;
 function setCaption(html, instant) {
@@ -578,21 +551,18 @@ function setCaption(html, instant) {
 }
 function refreshUI(instant) {
   const b = BEATS[cur];
-  setCaption(done ? b.post : b.pre, instant);
+  setCaption((done || revealed) ? b.post : b.pre, instant);
   const last = cur === BEATS.length - 1;
   nextLabel.textContent = !done ? b.label : last ? 'Start again' : 'Next';
-  if (busy && document.activeElement === btnNext) (acting ? btnReset : btnInfo).focus();
-  btnNext.hidden = busy;
-  btnBack.hidden = busy || (cur === 0 && !done);
-  btnReset.hidden = busy && !acting;
+  btnNext.disabled = false; btnNext.classList.toggle('ghost', busy); btnBack.disabled = busy || (cur === 0 && !done);
   btnNext.classList.toggle('cue', !done && !busy);
   hideHint(); armNudge();
-  [...dotsEl.children].forEach((d, i) => { d.className = i < cur || (i === cur && done) ? 'done' : ''; if (i === cur) d.className = 'now'; });
+  [...dotsEl.children].forEach((d, i) => { d.className = i < cur || (i === cur && done) ? 'done' : ''; if (i === cur) d.className = 'now'; d.setAttribute('aria-label', 'step ' + (i + 1) + ' of ' + BEATS.length); if (i === cur) d.setAttribute('aria-current', 'step'); else d.removeAttribute('aria-current'); });
 }
 const sleep = (ms) => new Promise((r) => setTimeout(r, reduced ? 0 : ms));
 
 function snapTo(i, a) {
-  cur = i; done = a >= 1; T = stateFor(i, a); Object.assign(S, T);
+  cur = i; done = a >= 1; revealed = a >= 1; T = stateFor(i, a); Object.assign(S, T);
   sceneName = BEATS[i].scene;
 }
 async function swapScene(toScene, dolly) {
@@ -609,18 +579,20 @@ async function goTo(i, a) {
   const fromScene = sceneName; const toScene = BEATS[i].scene;
   if (fromScene !== toScene) {
     await swapScene(toScene, fromScene === 'tree' && toScene === 'leaf');
-    cur = i; done = a >= 1; T = stateFor(i, a); Object.assign(S, T);
-  } else { cur = i; done = a >= 1; T = stateFor(i, a); if (reduced) Object.assign(S, T); }
-  busy = false; refreshUI(); resize();
+    cur = i; done = a >= 1; revealed = a >= 1; T = stateFor(i, a); Object.assign(S, T);
+  } else { cur = i; done = a >= 1; revealed = a >= 1; T = stateFor(i, a); if (reduced) Object.assign(S, T); }
+  busy = false; refreshUI();
 }
 function runAction() {
-  busy = true; acting = true; actStart = performance.now(); actDur = reduced ? 1 : BEATS[cur].dur; refreshUI();
+  busy = true; revealed = true; refreshUI();
+  const start = () => { acting = true; actStart = performance.now(); actDur = reduced ? 1 : BEATS[cur].dur; };
+  if (reduced) start(); else setTimeout(start, 400);
 }
 function finishAction() {
   acting = false; busy = false; done = true; actA = 1; T = stateFor(cur, 1); Object.assign(S, T); refreshUI();
 }
 btnNext.addEventListener('click', () => {
-  if (busy || btnNext.hidden) return;
+  if (busy) return;
   if (!done) runAction();
   else if (cur < BEATS.length - 1) goTo(cur + 1, 0);
   else goTo(0, 0);
@@ -632,18 +604,14 @@ btnBack.addEventListener('click', () => {
 });
 btnReset.addEventListener('click', () => { if (!busy || acting) { acting = false; busy = false; goTo(0, 0); } });
 const sheet = $('sheet');
-let priorFocus = null;
-function closeSheet() { sheet.hidden = true; if (priorFocus && !priorFocus.hidden) priorFocus.focus(); else btnInfo.focus(); }
-btnInfo.addEventListener('click', () => { priorFocus = document.activeElement; sheet.hidden = false; $('sheetCard').scrollTop = 0; $('sheetCard').focus({preventScroll:true}); });
-$('btnCloseSheet').addEventListener('click', closeSheet);
-sheet.addEventListener('click', (e) => { if (e.target === sheet) closeSheet(); });
-sheet.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') { closeSheet(); e.preventDefault(); }
-  if (e.key === 'Tab') {
-    const a = [...sheet.querySelectorAll('a,button')], i = a.indexOf(document.activeElement);
-    if (e.shiftKey && i <= 0) { a[a.length - 1].focus(); e.preventDefault(); }
-    else if (!e.shiftKey && i === a.length - 1) { a[0].focus(); e.preventDefault(); }
-  }
+btnInfo.addEventListener('click', () => { sheet.hidden = false; });
+$('btnCloseSheet').addEventListener('click', () => { sheet.hidden = true; });
+sheet.addEventListener('click', (e) => { if (e.target === sheet) sheet.hidden = true; });
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') sheet.hidden = true;
+  if (!sheet.hidden) return;
+  if (e.key === 'ArrowRight' && !busy && !btnNext.classList.contains('ghost')) btnNext.click();
+  if (e.key === 'ArrowLeft' && !busy && !btnBack.disabled) btnBack.click();
 });
 
 /* ---------- loop ---------- */
@@ -693,21 +661,30 @@ function frame(now) {
   if (!dragging && !reduced) { yaw *= 1 - Math.min(1, dt * 0.8); pitch *= 1 - Math.min(1, dt * 0.8); }
   updateWorld(now / 1000);
   placeCamera();
-  // Teaching names are readable DOM text in the caption, never tiny sprite text.
-  Object.values(labels).forEach(sp => { sp.visible = false; });
+  clampLabels();
   renderer.render(scene3, camera);
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
 
+/* test hooks: snap a beat, measure projected model bbox vs caption box */
+window.__snap = (i, a) => { snapTo(i, a); refreshUI(true); };
+window.__frame = () => {
+  const grp = sceneName === 'tree' ? treeG : sceneName === 'leaf' ? leafG : woodG;
+  grp.updateWorldMatrix(true, true);
+  const box = new THREE.Box3().setFromObject(grp);
+  const r = renderer.domElement.getBoundingClientRect();
+  let bottom = -1e9, top = 1e9;
+  for (const cx of [box.min.x, box.max.x]) for (const cy of [box.min.y, box.max.y]) for (const cz of [box.min.z, box.max.z]) {
+    const v = new THREE.Vector3(cx, cy, cz).project(camera);
+    const sy = r.top + (1 - (v.y + 1) / 2) * r.height;
+    bottom = Math.max(bottom, sy); top = Math.min(top, sy);
+  }
+  const capR = document.getElementById('calloutText').getBoundingClientRect();
+  return JSON.stringify({ scene: sceneName, modelTop: Math.round(top), modelBottom: Math.round(bottom), captionTop: Math.round(capR.top), gap: Math.round(capR.top - bottom), canvasH: Math.round(r.height) });
+};
+
 // Optional deep link for testing frames, e.g. index.html#beat=3&a=1
 const hp = new URLSearchParams(location.hash.slice(1));
 if (hp.has('beat')) { snapTo(Math.min(BEATS.length - 1, +hp.get('beat') || 0), +(hp.get('a') ?? 0)); }
 refreshUI(true);
-
-// Read-only verification hooks, no progression bypass.
-Object.defineProperty(window, '__leaf', { value:Object.freeze({
-  state:()=>({cur,done,busy,acting,scene:sceneName}),
-  stats:()=>({...renderer.info.render}),
-  labels:()=>Object.values(labels).filter(sp=>sp.visible).length
-}) });

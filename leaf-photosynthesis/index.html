@@ -2,10 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>A Leaf Makes Food From Light</title>
 <meta name="description" content="An immersive 3D playground: shrink into a leaf, follow one carbon atom from the air, and watch it become wood.">
-<script>try { if (localStorage.getItem("leaf-theme") === "dark") document.documentElement.dataset.theme = "dark"; } catch {}</script>
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -15,9 +14,8 @@
 <header id="hud">
   <div id="wordmark">A Leaf Makes Food</div>
   <nav id="corner" aria-label="Quiet controls">
-    <span class="back-slot"><button id="btnBack" class="pill" aria-label="Back one step" hidden>&larr;</button></span>
-    <span class="back-slot"><button id="btnReset" class="pill" aria-label="Start over">&#8634;</button></span>
-    <button id="btnTheme" class="pill" aria-label="Switch to Dark" aria-pressed="false">Dark</button>
+    <button id="btnBack" class="pill" aria-label="Back one step" disabled>&larr;</button>
+    <button id="btnReset" class="pill" aria-label="Start over">&#8634;</button>
     <button id="btnInfo" class="pill" aria-label="About this playground">i</button>
   </nav>
 </header>
@@ -34,11 +32,11 @@
   <div id="hint" role="status"></div>
   <div id="callout" aria-live="polite"><span id="calloutText"></span></div>
   <div id="dots" aria-hidden="true"></div>
-  <div id="primarySlot"><button id="btnNext" hidden><span id="nextLabel"></span></button></div>
+  <button id="btnNext"><span id="nextLabel">Next</span></button>
 </footer>
 
 <div id="sheet" hidden>
-  <div id="sheetCard" tabindex="-1" role="dialog" aria-modal="true" aria-label="About">
+  <div id="sheetCard" role="dialog" aria-modal="true" aria-label="About">
     <h2>About this playground</h2>
     <p>A tree can gain tons of wood in its life, yet the soil it grows in hardly shrinks.
        Most of that wood is carbon the leaves take from the air as carbon dioxide, joined

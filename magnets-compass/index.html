@@ -53988,12 +53988,12 @@ const attract = {
     magA.userData.vel.set(0, 0, 0); magB.userData.vel.set(0, 0, 0);
     fieldSources = [magA, magB];
     flyTo(VIEWS.pair);
-    setCallout('Two magnets. Nothing but empty space between them.');
-    setHint('Drag the loose magnet in, blue end first');
+    setCallout('Two magnets, nothing but empty space between them. Can one move the other without touching it?');
+    setHint('Which end do you bring in first?');
     if (SEED) { // decisive frame: snapped pair
       magA.position.set(-0.42, REST_Y, 0); magB.position.set(0.48, REST_Y, 0);
       duel.snapped = true; this.snappedOnce = true;
-      setCallout('No strings. No wind. Nothing touched it - yet it moved.');
+      setCallout('No strings. No wind. Nothing touched it, yet it moved.');
       setHint('');
     }
   },
@@ -54009,8 +54009,8 @@ const attract = {
   update(dt) {
     duel.onSnap = () => {
       if (this.snappedOnce) return; this.snappedOnce = true;
-      setCallout('No strings. No wind. Nothing touched it - yet it moved.');
-      setHint('Joined. Tap Next when you are ready');
+      setCallout('No strings. No wind. Nothing touched it, yet it moved.');
+      setHint('Joined.');
       setGate(true);
     };
     duel.update(dt);
@@ -54031,8 +54031,8 @@ const repel = {
     this.flipped = false; this.repelled = false;
     showLabels(magA, false); showLabels(magB, false);
     flyTo(VIEWS.pair);
-    setCallout('Same magnets. This time, turn the loose one around.');
-    setHint('Tap the loose magnet to flip it');
+    setCallout('Same magnets. What happens if one turns around?');
+    setHint('Same ends or opposite ends this time?');
     if (SEED) {
       magB.rotation.y = magB.userData.targetAngle = Math.PI;
       magB.position.set(0.55, REST_Y, -0.02);
@@ -54062,14 +54062,14 @@ const repel = {
       try { navigator.vibrate && navigator.vibrate(8); } catch (_) {}
       if (!this.flipped) {
         this.flipped = true;
-        setHint('Now bring it close, red end first');
-        setCallout('Turned around. Bring it close again.');
+        setHint('Which end leads this time?');
+        setCallout('Turned around. Pull or push this time?');
       }
     }
     this.downAt = null;
   },
   update(dt) {
-    duel.onSnap = () => { if (this.repelled) return; setHint('Stuck together. Tap it to flip - feel the push'); };
+    duel.onSnap = () => { if (this.repelled) return; setHint('Stuck together. What if it flips around?'); };
     duel.onRepel = () => {
       if (this.repelled || !this.flipped) return;
       this.repelled = true;
@@ -54094,8 +54094,8 @@ const filingsStep = {
     rebuildTableLines(); tableLines.userData.mat.opacity = 0;
     this.revealed = false;
     flyTo(VIEWS.table);
-    setCallout('The push is there even at rest. Sprinkle iron filings.');
-    setHint('Drag across the table to sprinkle filings');
+    setCallout('The push is there even at rest. How far does it reach?');
+    setHint('What would iron filings draw around it?');
     if (SEED) {
       for (let i = 0; i < 110; i++) {
         const a = Math.random() * Math.PI * 2, r = 0.3 + Math.pow(Math.random(), 1.4) * 1.3;
@@ -54141,8 +54141,8 @@ const needleStep = {
     this.maxDeflect = 0; this.felt = false; this.gone = false; magB.userData.touched = false;
     showLabels(magA, false); showLabels(magB, false);
     flyTo(VIEWS.pair);
-    setCallout('A tiny magnet on a pin, free to turn. Slide your magnet around it.');
-    setHint('Drag the magnet close to the needle');
+    setCallout('A tiny magnet on a pin, free to turn. What does it do as your magnet passes?');
+    setHint('Which way will it swing?');
     if (SEED) {
       magB.position.set(0.55, REST_Y, -0.45); magB.rotation.y = magB.userData.targetAngle = 2.2;
       this.felt = true;
@@ -54165,7 +54165,7 @@ const needleStep = {
     if (!this.felt && magB.userData.touched && this.maxDeflect > 0.9) {
       this.felt = true;
       setCallout('The needle is a magnet too, so it swings toward yours.');
-      setHint('Move the magnet away and watch');
+      setHint('Does the push reach across the table?');
       setGate(true);     // first approach completes the beat; moving away is a flourish
     }
     if (this.felt && !this.gone &&
@@ -54187,8 +54187,8 @@ const earthStep = {
     this.xraySeen = false;
     placeSurfCompass(new T.Vector3(0.3, 0.55, 0.78)); // first spot, free
     flyTo(VIEWS.earth, 1.2);
-    setCallout('That faint push comes from Earth, a giant magnet.');
-    setHint('Tap the planet to peek inside');
+    setCallout('The same faint push, everywhere. What is big enough to reach every needle?');
+    setHint('What could be that big?');
     if (SEED) {
       setXray(true); this.xraySeen = true;
       showLabels(innerMagnet, true);
@@ -54277,7 +54277,7 @@ const play = {
     this.linesOn = false;
     tableLines.userData.mat.opacity = 0;
     flyTo(VIEWS.wide);
-    setCallout('Your turn. Push, pull, sprinkle, spin.');
+    setCallout('Yours now. What can you make them do?');
     setHint('Everything is awake now');
     if (SEED) {
       for (let i = 0; i < 80; i++) {

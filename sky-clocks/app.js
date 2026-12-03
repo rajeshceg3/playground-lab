@@ -755,3 +755,24 @@ window.__sky = {
   }
 }
 
+/* ---------- theme: light by default, dark as saved toggle ---------- */
+const THEME_KEY = 'sc-theme';
+const hemiLight = scene.children.find(o => o.isHemisphereLight);
+function applyTheme(mode, persist) {
+  const day = mode !== 'dark';
+  document.documentElement.dataset.theme = day ? '' : 'dark';
+  const starPts = scene.getObjectByName('stars');
+  if (starPts) { starPts.material.color.set(day ? 0x8a6d3b : 0xf7e6c8); starPts.material.opacity = day ? 0.45 : 0.75; }
+  if (hemiLight) hemiLight.groundColor.set(day ? 0xd8c5a4 : 0x2a1c10);
+  const b = document.getElementById('btnTheme');
+  if (b) {
+    b.innerHTML = day ? '&#9790;' : '&#9788;';
+    b.setAttribute('aria-label', day ? 'Use dark theme' : 'Use light theme');
+    b.setAttribute('aria-pressed', String(!day));
+  }
+  if (persist) try { localStorage.setItem(THEME_KEY, mode); } catch {}
+}
+document.getElementById('btnTheme').addEventListener('click', () => {
+  applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark', true);
+});
+applyTheme((() => { try { return localStorage.getItem(THEME_KEY) || 'light'; } catch { return 'light'; } })(), false);
