@@ -475,11 +475,11 @@ function pulse(clock) {
 let routePhase='action', part=0, activeAction=null, observedText='', sheetOpen=false,sequenceFocus=false;
 const intro=[
  'Stand at the flag and look up. No clock, no phone. Could the sun tell you the time?',
- 'Two clocks, fresh from the same box. Compare them before either travels.',
- 'Lend one clock to a fast rocket. Then bring it back to compare.',
- 'Same clocks, a different trip: leave one high on the mountain.',
- 'A GPS clock is both fast and high. Compare their combined effect.',
- 'GPS clocks need a rate correction, so they keep pace with clocks on the ground.'
+ 'Two clocks, fresh from the same box. Will they tick at the same rate?',
+ 'One clock rides a fast rocket and comes home. Will the two clocks still agree?',
+ 'Same clocks, a different trip: one waits high on a mountain. What changes up there?',
+ 'A GPS clock is both fast and high at once. Which effect wins?',
+ 'GPS clocks drift a little every day. How can engineers keep the map pin still?'
 ];
 const observed=[
  'The Sun can mark a day, but it cannot supply the precise satellite timing a map needs. This drifting pin is an exaggerated illustration of timing error, not a measurement from the Sun.',
@@ -509,7 +509,7 @@ function renderRoute(){
  const labels=[['Pass three days'],['Run both clocks'],['Load the clock','Fly and compare'],['Raise the clock','Bring it home'],['Fly fast and high'],['Slow the clock rate','Launch the clock','Pass three days']];
  const available=routePhase!=='moving';control(btnNext,available);control(btnBack,stepIx>0&&available);nextLabel.textContent=routePhase==='held'?'What happened?':routePhase==='observed'?(stepIx===5?'Replay':'Next'):labels[stepIx][part];hintEl.textContent='';
 }
-function control(el,on){el.disabled=!on;el.inert=!on;el.classList.toggle('not-ready',!on);el.setAttribute('aria-hidden',String(!on));}
+function control(el,on){el.inert=!on;el.classList.toggle('not-ready',!on);el.setAttribute('aria-hidden',String(!on));}
 function setupStep(i){
  if(tripClock.parent!==scene)scene.attach(tripClock);activeAction=null;tweens.length=0;routePhase='action';part=0;theFix.winding=false;endDrag();bothRunning(false);clockToStand();
  rocket.visible=i===2;mountain.visible=i===3;satellite.visible=i>=4;orbitRing.visible=false;sun.visible=i===0;pin.visible=i===0||i===5;trailMat.opacity=pin.visible?.8:0;layTrail(.001);
@@ -603,6 +603,18 @@ function resetAll() {
 }
 btnNext.addEventListener('click',()=>{if(routePhase==='moving')return;if(routePhase==='held'){routePhase='observed';setCallout(observed[stepIx]);renderRoute();return;}if(routePhase==='observed'){if(stepIx===5)resetAll();else goto(stepIx+1);return;}startPart();});
 btnBack.addEventListener('click',()=>{if(stepIx>0)goto(stepIx-1);});
+// Arrow-key journey (standing rule): ArrowRight = Next, ArrowLeft = Back. Keys mirror
+// the buttons, so they no-op wherever a button is unavailable. Repeats and modifiers
+// are ignored; inert in editable controls and while the sheet is open.
+addEventListener('keydown',e=>{
+  if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey)return;
+  if(e.key!=='ArrowRight'&&e.key!=='ArrowLeft')return;
+  const t=e.target;
+  if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.tagName==='SELECT'||t.tagName==='BUTTON'||t.isContentEditable))return;
+  if(sheetOpen)return;
+  if(e.key==='ArrowRight'){if(!btnNext.classList.contains('not-ready')){e.preventDefault();btnNext.click();}}
+  else if(stepIx>0&&!btnBack.classList.contains('not-ready')){e.preventDefault();btnBack.click();}
+});
 document.getElementById('btnReset').addEventListener('click',resetAll);
 const sheet=document.getElementById('sheet'),sheetCard=document.getElementById('sheetCard'),sheetTitle=sheetCard.querySelector('h2');sheetTitle.tabIndex=-1;let returnFocus=null;
 function closeSheet(){sheet.hidden=true;sheetOpen=false;document.getElementById('hud').inert=false;document.getElementById('dock').inert=false;stage.inert=false;returnFocus?.focus();}
@@ -711,7 +723,7 @@ addEventListener('resize', () => {
 window.__sky = {
   get step() { return stepIx; },
   get gates() { return STEPS.map((_, i) => !!gateDone[i]); },
-  nextDisabled() { return btnNext.disabled; },
+  nextDisabled() { return btnNext.classList.contains('not-ready'); },
   goto,
   world(name) {
     const v = new THREE.Vector3();

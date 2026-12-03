@@ -14,7 +14,7 @@
 <header id="hud">
   <div id="wordmark">The Sky Clocks</div>
   <nav id="corner" aria-label="Quiet controls">
-    <button id="btnBack" aria-label="Back one step" disabled inert aria-hidden="true" class="pill not-ready">&larr;</button>
+    <button id="btnBack" aria-label="Back one step" inert aria-hidden="true" class="pill not-ready">&larr;</button>
     <button id="btnReset" class="pill" aria-label="Start over">&#8634;</button>
     <button id="btnInfo" class="pill" aria-label="About this playground">i</button>
     <button id="btnTheme" class="pill" aria-label="Use dark theme" aria-pressed="false">&#9790;</button>
@@ -28,19 +28,16 @@
     <div id="dots" aria-hidden="true"></div>
     <div id="hint"></div>
   </div>
-  <button id="btnNext" class="not-ready" disabled inert aria-hidden="true"><span id="nextLabel">Next</span></button>
+  <button id="btnNext" class="not-ready" inert aria-hidden="true"><span id="nextLabel">Next</span></button>
 </footer>
 
 <div id="sheet" hidden>
   <div id="sheetCard" role="dialog" aria-modal="true" aria-label="About">
     <h2 id="sheetTitle">About this playground</h2>
-    <p>Everything here is play: tap, drag, carry and launch, and time answers.
-       A clock that moves fast ticks slower. A clock that sits higher ticks faster.
-       GPS satellites are both fast and high. At their height and speed, the height effect wins, about 38 millionths
-       of a second a day. Engineers preset a slower satellite clock rate before launch so your
-       pin stays where you are. That bendiness of time is Einstein's relativity.</p>
-    <p>Tick gaps on screen are stretched so you can see them; the real ones are
-       millionths of a second. Heights and speeds are playful, not to scale.</p>
+    <p>A fast clock ticks slower. A high clock ticks faster. GPS satellites are
+       both, and height wins by about 38 millionths of a second a day.
+       That bendiness of time is Einstein's relativity.</p>
+    <p>Tick gaps are stretched so you can see them. Not to scale.</p>
     <h3>References</h3>
     <p class="refs" id="refs">
       <a href="https://www.astronomy.ohio-state.edu/pogge.1/Ast162/Unit5/gps.html" target="_blank" rel="noopener">GPS and Relativity (Ohio State University)</a><br>
