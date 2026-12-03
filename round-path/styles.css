@@ -209,6 +209,12 @@ html, body {
   100% { transform: translateY(0); }
 }
 
+@media (max-height: 360px) {
+  /* Short landscape viewports: lift the caption clear of the circuit's
+     bottom wire (dark mode left them overlapping at 568x320). */
+  #callout { margin-bottom: 34px; }
+}
+
 @media (min-width: 700px) {
   #dock { max-width: 460px; left: 50%; transform: translateX(-50%); }
   #scrim { height: 260px; }
@@ -244,7 +250,7 @@ body.nofx *, body.nofx *::before, body.nofx *::after {
 #statusRow {justify-content:center;min-height:18px;}
 #hint:empty {display:none;}
 #btnNext {white-space:normal;line-height:1.15;}
-#btnBack:disabled {visibility:hidden;}
+#btnBack.not-ready {visibility:hidden;}
 #themeLabel {display:inline;}
 #modeNotice {font-size:14px;}
 #btnNext.ready {animation:none;}

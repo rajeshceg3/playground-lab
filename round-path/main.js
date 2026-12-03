@@ -709,7 +709,7 @@ function paintChrome(animate = false) {
   document.body.dataset.lessonBeat = String(m.beat);
   document.body.dataset.lessonPhase = m.phase;
   calloutEl.getAnimations().forEach(a => a.cancel());
-  calloutEl.textContent = nofx && m.reducedText ? m.reducedText : m.text;
+  calloutEl.textContent = nofx && m.reducedText ? m.reducedText : (m.text || m.why);
   calloutEl.classList.add('show');
   if (animate && !nofx) calloutEl.animate([
     {opacity:.3, transform:'translateY(3px)'},
@@ -717,8 +717,9 @@ function paintChrome(animate = false) {
   ], {duration:220,easing:'cubic-bezier(.2,.7,.2,1)'});
   hintEl.textContent = '';
   nextLabel.textContent = m.action;
-  btnNext.disabled = false;
-  btnBack.disabled = !journey.canBack;
+  btnBack.classList.toggle('not-ready', !journey.canBack);
+  btnBack.inert = !journey.canBack;
+  btnBack.setAttribute('aria-hidden', String(!journey.canBack));
   btnBack.setAttribute('aria-label','Back to the previous moment');
   dotsEl.replaceChildren(...Array.from({length:7},(_,i)=>{
     const dot=document.createElement('i');
@@ -784,6 +785,19 @@ btnNext.addEventListener('click',e=>{if(e.detail<=1)advance();});
 btnBack.addEventListener('click',back);
 for(const button of [btnNext,btnBack])button.addEventListener('keydown',e=>{
   if(e.repeat&&(e.key==='Enter'||e.key===' '))e.preventDefault();
+});
+// Arrow-key journey (standing rule): ArrowRight = Next, ArrowLeft = Back. Keys mirror
+// the buttons, so they no-op wherever a button is unavailable. Repeats and modifiers
+// are ignored; inert in editable controls and while any sheet is open.
+window.addEventListener('keydown',e=>{
+  if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey)return;
+  if(e.key!=='ArrowRight'&&e.key!=='ArrowLeft')return;
+  const t=e.target;
+  if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.tagName==='SELECT'||t.tagName==='BUTTON'||t.isContentEditable))return;
+  if(document.querySelector('dialog[open], .sheet-open'))return;
+  if(e.key==='ArrowRight'){
+    if(!btnNext.classList.contains('not-ready')){e.preventDefault();advance();}
+  }else if(journey.canBack){e.preventDefault();back();}
 });
 
 // Scene taps are optional equivalents, never a hidden prerequisite.
@@ -968,7 +982,7 @@ window.__ckt={
   get step(){return currentMoment().beat;},
   get moment(){return journey.index;},
   get phase(){return currentMoment().phase;},
-  nextDisabled(){return btnNext.disabled;},
+  nextDisabled(){return btnNext.classList.contains('not-ready');},
   project:(x,y,z)=>projectToScreen(V3(x,y,z)),
   reset:replay,circuit:ckt,
   evidence(){
