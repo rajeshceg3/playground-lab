@@ -43,3 +43,9 @@ Cue rule (fleet-wide): **the cue's wait scales with the sentence, and the copy r
 Note (Vercel): all nine Vercel playgrounds are git-connected to their legacy per-app repos (verified on each project's settings/git page, 2026-11-28; littlediesel connects to repo "LittleDiesel"). To update: sync the folder's files into that bound repo and push; Vercel rebuilds.
 
 Folders mirror the deployed web file set only. Repo-only files in legacy repos (tests, docs, QA evidence, LIVE-BASE.json) are intentionally not mirrored; they are not served.
+
+
+Deploy note (2026-12-11, Netlify): **a zip whose only entry is index.html collapses to "/" and serves as text/plain.**
+The deploy lists one file at path "/", the root returns 200 with `content-type: text/plain`, and `/index.html` is 404, so a browser prints the program instead of rendering the page. The bytes are correct and the `<title>` string is present, so a byte check and a title check both pass on a page that does not exist.
+Two working shapes: include any second file in the zip (a `_headers` file is the cheapest), or ship `_headers` with `/* Content-Type: text/html; charset=utf-8`. Both make Netlify store the document as `/index.html` and serve it as `text/html`.
+A deploy is not verified until a browser has painted it at the size a child holds. A 200 on the root, matching bytes and a title string in the file are none of them a page.
