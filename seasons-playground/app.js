@@ -550,7 +550,7 @@ let last = performance.now();
 let snap = 40;
 
 function frame(now) {
-  const dt = sheet.hidden ? Math.min(0.05, (now - last) / 1000) : 0; last = now;
+  const dt = sheet.hidden ? Math.max(0, Math.min(0.05, (now - last) / 1000)) : 0; last = now;
   if (autoAction && sheet.hidden) {
     const a = autoAction; a.elapsed += dt;
     const t = REDUCED ? 1 : Math.min(1, a.elapsed / a.duration);

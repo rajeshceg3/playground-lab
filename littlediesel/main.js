@@ -1219,7 +1219,7 @@ const clock = new THREE.Clock();
 let lastPlayStroke = -1;
 let strokeElapsed = 0;
 function tick() {
-  const dt = Math.min(clock.getDelta(), 0.05);
+  const dt = Math.max(0, Math.min(clock.getDelta(), 0.05));
   if (!suspended && !limitsOpen && !exploring && (playing || moving)) {
     if(moving){strokeElapsed += dt;const t=reducedMotion?1:Math.min(1,strokeElapsed/2);cycleT=runUntil-2+2*(t*t*(3-2*t));}
     else cycleT += dt;

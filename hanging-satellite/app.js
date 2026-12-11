@@ -981,7 +981,7 @@ function reframeScene() {
 let last = performance.now();
 function loop(now) {
   requestAnimationFrame(loop);
-  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now;
   tickAction(dt);
   // camera transitions
   if (camT < 1 && camFrom && camTo) {

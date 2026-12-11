@@ -523,7 +523,7 @@ function fitCamera(){
 }
 function subjectBounds(){scene.updateMatrixWorld(true);camera.updateMatrixWorld(true);return meshes().map((o,i)=>{const a=o.geometry.attributes.position;let l=Infinity,t=Infinity,r=-Infinity,b=-Infinity;
   for(let k=0;k<a.count;k++){tmpV.fromBufferAttribute(a,k).applyMatrix4(o.matrixWorld).project(camera);const x=(tmpV.x+1)*innerWidth/2,y=(1-tmpV.y)*innerHeight/2;l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,y);b=Math.max(b,y)}return{name:o.name||'mesh-'+i,points:[{x:l,y:t},{x:r,y:b}]}})}
-function loop(now){requestAnimationFrame(loop);const raw=Math.min(.05,(now-last)/1000);last=now;const dt=sheet.hidden?raw:0;
+function loop(now){requestAnimationFrame(loop);const raw=Math.max(0,Math.min(.05,(now-last)/1000));last=now;const dt=sheet.hidden?raw:0;
   advanceAction(dt);
   if(holding&&!gateDone[2]){ST.squeeze=Math.min(1,ST.squeeze+dt/2.2);ST.spoolSpin=Math.min(9,ST.spoolSpin+dt*6);if(ST.squeeze>=.97){ST.squeeze=1;ST.squeezeLatched=true;gateDone[2]=true;renderUI()}}
   else if(stepIx===2&&!ST.squeezeLatched&&!action)ST.squeeze=Math.max(0,ST.squeeze-dt/1.5);

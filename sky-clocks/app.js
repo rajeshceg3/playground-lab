@@ -657,7 +657,7 @@ addEventListener('keydown',e=>{if(!sheetOpen)return;if(e.key==='Escape'){closeSh
 let last = performance.now();
 function loop(now) {
   requestAnimationFrame(loop);
-  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now;
   if (!sheetOpen && camT < 1 && camFrom && camTo) {
     camT = Math.min(1, camT + dt / camDur);
     const k = smooth(camT);

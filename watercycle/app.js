@@ -956,7 +956,7 @@ const clock = new THREE.Clock();
 let ts = 0, spawnAcc = 0, rainAcc = 0;
 const cloudHome = new THREE.Vector3();
 function frame() {
-  let dt = Math.min(0.1, clock.getDelta()) * (Q.has('fast') ? 4 : 1);
+  let dt = Math.max(0, Math.min(0.1, clock.getDelta())) * (Q.has('fast') ? 4 : 1);
   if(REDUCED && gateDone[stepIx])dt=0;
   ts += dt;
 

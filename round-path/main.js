@@ -964,7 +964,7 @@ ckt.root.visible=true;
 let lastT=performance.now(),previousMotion=nofx;
 function frame(now){
   requestAnimationFrame(frame);
-  const dt=Math.min(.05,(now-lastT)/1000);lastT=now;
+  const dt=Math.max(0,Math.min(.05,(now-lastT)/1000));lastT=now;
   if(previousMotion!==nofx){
     previousMotion=nofx;
     if(nofx&&camT<1&&camTo){camera.position.copy(camTo.p);lookTarget.copy(camTo.t);camT=1;camFrom=null;}

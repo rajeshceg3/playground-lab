@@ -637,7 +637,7 @@ function releaseDrag(){if(!drag)return;drag=null;renderUI()}
 canvas.addEventListener('pointerup',releaseDrag);canvas.addEventListener('pointercancel',releaseDrag);canvas.addEventListener('lostpointercapture',releaseDrag);
 
 function loop(now) {
-  requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;
+  requestAnimationFrame(loop);const dt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;
   if(!sheet.hidden){renderer.render(scene,camera);return;}
   advanceMotion(dt);setCrank(theta);
   const pTop=pistonTopY(theta);
