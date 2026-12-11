@@ -14,10 +14,7 @@
   <div id="wordmark">The Hanging Satellite</div>
   <nav id="corner" aria-label="Quiet controls">
     <button id="btnBack" class="pill not-ready" inert aria-hidden="true" aria-label="Back one step" disabled>&larr;</button>
-    <button id="btnReset" class="pill not-ready" inert aria-hidden="true" aria-label="Start over">&#8634;</button>
-    <button id="btnMotion" class="pill" aria-label="Turn motion off" aria-pressed="true" title="Motion">&#10074;&#10074;</button>
-    <button id="btnPalette" class="pill" aria-label="Switch palette">Dark</button>
-    <button id="btnInfo" class="pill" aria-label="About this playground">i</button>
+    <button id="btnInfo" class="pill" aria-label="About and settings">i</button>
   </nav>
 </header>
 
@@ -36,18 +33,23 @@
 <footer id="dock">
   <div id="callout" aria-live="polite"></div>
   <div id="statusRow">
-    <div id="dots" aria-hidden="true"></div><span id="stepCount" class="sr-only"></span>
-    <div id="hint"></div>
+    <div id="progress" aria-hidden="true"><div id="progressBar"></div></div><span id="stepCount" class="sr-only"></span>
   </div>
   <button id="btnNext" class="not-ready" inert aria-hidden="true" disabled><span id="nextLabel">Next</span></button>
 </footer>
 
 <div id="sheet" hidden>
-  <div id="sheetCard" role="dialog" aria-modal="true" aria-label="About">
+  <div id="sheetCard" role="dialog" aria-modal="true" aria-label="About and settings">
     <h2>About this playground</h2>
     <p>Everything here is play: throw, slide, spin and tap, and the sky answers.
        A satellite that takes exactly one day to circle the Earth hangs over one spot.
        That height - 35,786 km up, above the equator - is called a geostationary orbit.</p>
+    <h3>Settings</h3>
+    <div class="sheetRows">
+      <div class="sheetRow"><span class="rowLabel" id="lblMotion">Motion</span><button id="btnMotion" aria-label="Turn motion off" aria-pressed="true">&#10074;&#10074;</button></div>
+      <div class="sheetRow"><span class="rowLabel" id="lblPalette">Palette</span><button id="btnPalette" aria-label="Switch to Dark palette">Dark</button></div>
+      <div class="sheetRow"><span class="rowLabel" id="lblReset">Start over</span><button id="btnReset" class="not-ready" inert aria-hidden="true" aria-label="Start over" disabled>&#8634;</button></div>
+    </div>
     <h3>References</h3>
     <p class="refs">
       <a href="https://en.wikipedia.org/wiki/Geostationary_orbit" target="_blank" rel="noopener">Geostationary orbit</a><br>
