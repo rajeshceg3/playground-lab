@@ -54,8 +54,8 @@ html, body {
   min-height: 120px; display: flex; align-items: flex-end; justify-content: center; text-align: center;
   font-style: italic; font-size: 18px; line-height: 1.32; color: var(--ink);
   text-shadow: 0 1px 0 rgba(255,255,255,.5); padding: 0 6px; transition: opacity .35s ease; }
-#callout b { font-style: normal; font-weight: 600; color: #9a5f14; }
-#callout .q { font-style: normal; font-weight: 600; color: #9a5f14; }
+#callout b { font-style: normal; font-weight: 600; color: #8a5410; }
+#callout .q { font-style: normal; font-weight: 600; color: #8a5410; }
 #callout.fade { opacity: 0; }
 @media (max-width: 360px) { #callout { font-size: 16.5px; min-height: 120px; } }
 @media (max-height: 560px) { #callout { min-height: 70px; font-size: 16px; } }
