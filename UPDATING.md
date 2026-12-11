@@ -49,6 +49,7 @@ Deploy note (2026-12-11, Netlify): **a zip whose only entry is index.html collap
 The deploy lists one file at path "/", the root returns 200 with `content-type: text/plain`, and `/index.html` is 404, so a browser prints the program instead of rendering the page. The bytes are correct and the `<title>` string is present, so a byte check and a title check both pass on a page that does not exist.
 Two working shapes: include any second file in the zip (a `_headers` file is the cheapest), or ship `_headers` with `/* Content-Type: text/html; charset=utf-8`. Both make Netlify store the document as `/index.html` and serve it as `text/html`.
 A deploy is not verified until a browser has painted it at the size a child holds. A 200 on the root, matching bytes and a title string in the file are none of them a page.
+Restoring a Netlify app from its folder needs its `_headers` recreated as a deploy step: `_headers` is an artifact of the host, not of the app, so it does not belong in the folder and a folder that carried it would no longer equal the served bytes.
 
 Deploy note (2026-12-11, Cloudflare Pages): **a 200 is not a file.**
 The host answers any path it does not have with the document, so a missing module returns 200 with the app's own HTML in it, and a byte count is the only thing that distinguishes a served file from a served fallback.
