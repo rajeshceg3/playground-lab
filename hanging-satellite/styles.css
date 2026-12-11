@@ -98,11 +98,7 @@ html, body {
   pointer-events: none;
 }
 #dock > * { pointer-events: auto; }
-#dock #callout, #dock #hint {
-  pointer-events: none;
-  user-select: none; -webkit-user-select: none;
-}
-
+#dock #callout, #dock 
 #callout {
   min-height: 44px;
   display: flex; align-items: flex-end; justify-content: center;
@@ -120,18 +116,6 @@ html, body {
 #statusRow {
   display: flex; align-items: center; justify-content: space-between;
   min-height: 36px; padding: 0 4px;
-}
-#dots { display: flex; gap: 7px; align-items: center; }
-#dots i {
-  width: 7px; height: 7px; border-radius: 50%;
-  background: rgba(243,231,211,.28);
-  transition: background .3s, transform .3s;
-}
-#dots i.done { background: var(--cream-dim); }
-#dots i.now { background: var(--amber); transform: scale(1.35); }
-#hint {
-  font-style: italic; font-size: 12.5px; color: var(--cream-dim);
-  max-width: 62%; text-align: right;
 }
 
 #btnNext {
@@ -308,11 +292,9 @@ html, body { width: 100%; min-width: 0; overscroll-behavior: none; color: var(--
 #dock { max-width: 780px; margin: 0 auto; gap: 8px; }
 #callout { min-height: 76px; padding: 0 4px; align-items: center; font-size: 20px; line-height: 1.35; text-shadow: none; color: var(--cream); background: var(--page); border-radius: 12px; }
 #statusRow { min-height: 28px; gap: 12px; }
-#hint { font-size: 14px; line-height: 1.35; max-width: 72%; color: var(--cream-dim); background: var(--page); border-radius: 4px; }
 #btnNext { min-height: 56px; background: var(--action); color: var(--action-ink); box-shadow: 0 3px 0 var(--pressed-shadow); animation: none; }
 #btnNext:active { background: var(--action-pressed); color: var(--action-ink); box-shadow: 0 1px 0 var(--pressed-shadow); transform: translateY(2px); }
 #btnNext:disabled { background: var(--disabled-bg); color: var(--disabled-ink); box-shadow: none; }
-#dots i { background: var(--surface-border); }
 #dialWrap { right: 14px; top: 46%; transform: none; padding: 22px 0; }
 #dial { height: min(28vh, 240px); width: 44px; }
 #dialReadout { max-width: 150px; min-height: 46px; padding: 5px 8px; border-radius: 8px; background: var(--surface); color: var(--cream); text-shadow: none; font-size: 14px; }
@@ -339,8 +321,7 @@ button:focus-visible, a:focus-visible, #dial:focus-visible { outline: 3px solid 
   #hud { flex-direction: row; align-items: center; }
   #callout { min-height: 44px; font-size: 16px; }
   #dock { gap: 4px; }
-  #hint { font-size: 14px; }
-  #dialWrap { flex-direction: row; gap: 8px; }
+    #dialWrap { flex-direction: row; gap: 8px; }
   #dialReadout { width: 136px; }
   #dial { height: 24vh; }
 }
@@ -356,3 +337,22 @@ button:focus-visible, a:focus-visible, #dial:focus-visible { outline: 3px solid 
 
 /* Keep the full utility row reachable on short narrow phones. */
 @media (max-width:340px){#hud{flex-direction:column;align-items:stretch;flex-wrap:nowrap;gap:8px}#wordmark{width:auto;flex:none;margin-right:0}#corner{align-self:flex-end;flex-shrink:0;margin-left:0}}
+
+/* progress strip: one bar for the whole lesson, no dot row */
+#progress{position:relative;flex:1;height:2px;border-radius:2px;overflow:hidden;
+  background:rgba(243,231,211,.18);pointer-events:none}
+#progressBar{position:absolute;left:0;top:0;bottom:0;width:100%;
+  transform-origin:left center;transform:scaleX(0);background:var(--amber);
+  transition:transform .45s cubic-bezier(.2,.7,.3,1)}
+body.paper #progress{background:rgba(47,37,23,.16)}
+/* settings rows inside the sheet */
+.sheetRows{display:flex;flex-direction:column;gap:8px;margin:12px 0 4px}
+.sheetRow{display:flex;align-items:center;justify-content:space-between;gap:12px;
+  min-height:48px;padding:6px 10px 6px 14px;border-radius:12px;
+  border:1px solid rgba(243,231,211,.14);background:rgba(243,231,211,.05)}
+body.paper .sheetRow{border-color:rgba(47,37,23,.14);background:rgba(47,37,23,.04)}
+.sheetRow .rowLabel{font-size:14.5px;color:var(--cream)}
+.sheetRow button{min-width:84px;min-height:36px;padding:0 14px;border-radius:999px;
+  border:1px solid var(--pill-border);background:var(--pill-bg);color:var(--cream);
+  font-size:14px;line-height:1;cursor:pointer}
+.sheetRow button:disabled{opacity:.45;cursor:default}
