@@ -339,8 +339,7 @@ function coverageDisc(lon) {
 
 /* ---------- step machine ---------- */
 const calloutEl = document.getElementById('callout');
-const hintEl = document.getElementById('hint');
-const dotsEl = document.getElementById('dots');
+const progressBar = document.getElementById('progressBar');
 const btnNext = document.getElementById('btnNext');
 const nextLabel = document.getElementById('nextLabel');
 const btnBack = document.getElementById('btnBack');
@@ -362,11 +361,9 @@ function setCallout(text) {
   calloutEl.textContent = text || '';
   calloutEl.classList.toggle('show', !!text);
 }
-function setHint(t) { hintEl.textContent = t || ''; }
-function renderDots() {
+function renderProgress() {
   document.getElementById('stepCount').textContent = `Step ${stepIx + 1} of ${STEPS.length}`;
-  dotsEl.innerHTML = STEPS.map((_, i) =>
-    `<i class="${i < stepIx ? 'done' : i === stepIx ? 'now' : ''}"></i>`).join('');
+  progressBar.style.transform = `scaleX(${(stepIx + 1) / STEPS.length})`;
 }
 function updatePrimary() {
   if(actionBusy&&document.activeElement===btnNext)pendingPrimaryFocus=true;
@@ -516,7 +513,6 @@ const throw_ = {
     mountain.visible = true; ball.visible = true;
     resetBall();
     if (gateDone[0] && this.loop) ball.position.copy(this.loop[this.loop.length - 1]);
-    setHint(gateDone[0] ? 'You can also try a different pull.' : 'Or pull the ball back and let go.');
     setCue(ball, false, 0.45);
     setCallout(gateDone[0] ? 'Fast enough: it keeps missing the ground. That falling-around is an orbit.' : 'Things we throw come back down. How could we keep this ball up?');
     moveCamera(camPosFor(frameDist(1.32), 0.3), new THREE.Vector3(0, -0.22, 0));
@@ -563,12 +559,10 @@ const throw_ = {
       if (end === 'orbit') {
         this.loop = pts; gateDone[0] = true; setGate(true);
         setCallout('Fast enough - it keeps missing the ground. That falling-around is an orbit.');
-        setHint('');
-      } else {
+        } else {
         setCallout(end === 'splash'
           ? 'Not fast enough - down it comes.'
           : 'Too hard - it flew away and never came back.');
-        setHint('Try a faster throw, or pull the ball yourself.');
         updatePrimary();
       }
     }
@@ -588,7 +582,6 @@ const higher = {
     dialR = gateDone[1] ? 5.5 : DIAL_MIN; renderDial();
     ringMat.color.set(document.documentElement.dataset.palette === 'dark' ? 0xf3e7d3 : 0x624325);
     this.ang = 0; this.raised = gateDone[1];
-    setHint('Or move the height dial.');
     setCue(null, true);
     setCallout(gateDone[1] ? 'Higher up, one trip takes much longer. Height buys time.' : 'Low down, a satellite hustles around in minutes.');
     moveCamera(camPosFor(frameDist(2.2), 0.3), new THREE.Vector3(0, 0, 0));
@@ -602,8 +595,7 @@ const higher = {
     if (!this.raised && dialR >= 5.0) {
       this.raised = true; gateDone[2 - 1] = true; setGate(true);
       setCallout('Higher up, one trip takes much longer. Height buys time.');
-      setHint('');
-    }
+      }
     const d = frameDist(dialR);
     moveCamToward(camPosFor(d, 0.3), new THREE.Vector3(0, 0, 0), dt);
   }
@@ -615,7 +607,6 @@ const spin = {
   enter() {
     satellite.visible = false; orbitRing.visible = false;
     this.spun = 0; this.vel = 0; this.dragging = false;
-    setHint('Or turn Earth with a drag.');
     setCue(null);
     setCallout(gateDone[2] ? 'One full turn: that was a whole day down here.' : 'Meanwhile, down on the ground...');
     moveCamera(camPosFor(frameDist(1.32), 0.3), new THREE.Vector3(0, .18, 0));
@@ -635,8 +626,7 @@ const spin = {
     if (this.spun >= Math.PI * 2 && !gateDone[2]) {
       gateDone[2] = true; setGate(true);
       setCallout('One full turn - that was a whole day down here.');
-      setHint('');
-    }
+      }
   }
 };
 
@@ -660,7 +650,6 @@ const magic = {
     dialR = gateDone[3] ? R_GEO : 2.6; renderDial();
     this.ang = FLAG_LON; this.locked = gateDone[3];
     equatorRing.material.opacity = .35;
-    setHint('Or explore with the height dial.');
     setCue(null, true);
     if (!gateDone[3]) setCallout('Higher is slower - you felt it. The day is one turn - you spun it.');
     else lockFX();
@@ -696,7 +685,7 @@ function lockFX() {
   dialReadout.hidden = false;
   tether.material.opacity = .8;
   setCallout('35,786 km. One trip takes exactly one day - so it hangs over this spot. Geostationary.');
-  setHint(''); setGate(true);
+  setGate(true);
   satellite.userData.pulse = REDUCED ? 0 : 1;
 }
 
@@ -710,7 +699,6 @@ const dish_ = {
     satellite.position.copy(earthFixedPoint(FLAG_LON, R_GEO));
     this.fired = gateDone[4]; this.beamT = 0;
     if (this.fired) glowWindow();
-    setHint(this.fired ? '' : 'Or tap the little dish.');
     if (!this.fired) setCue(house.getObjectByName('dish'), false, 0.4); else setCue(null);
     setCallout(this.fired
       ? 'Still hanging right where the dish points.'
@@ -733,7 +721,6 @@ const dish_ = {
     if (!this.fired && !castAt(e, house)) { bumpCue(2); return; }
     if (!this.fired && castAt(e, house)) {
       this.fired = true;
-      setHint('');
       setCallout('The dish points at the same spot. Follow its signal up into space.');
       glowWindow();
       updatePrimary();
@@ -781,7 +768,6 @@ const three_ = {
     });
     if (this.placed === 2) equatorBand.material.opacity = .16;
     coverage.add(coverageDisc(FLAG_LON));             // the main satellite's third, from the start
-    setHint(this.placed === 2 ? '' : 'Or tap a waiting satellite.');
     if (this.placed < 2) setCue(this.ghosts[0], false, 0.55); else setCue(null);
     setCallout(this.placed === 2
       ? 'Three of them, hung just so, cover a wide belt around Earth.'
@@ -811,10 +797,10 @@ const three_ = {
     if (this.placed >= 2) {
       gateDone[5] = true; equatorBand.material.opacity = .16;
       setCallout('Three of them, hung just so, cover a wide belt around Earth. That is the trick.');
-      setHint(''); setCue(null);
+      setCue(null);
     } else {
       setCallout('Two satellites cover more of the wide belt. There is room for one more.');
-      setHint('Or tap the waiting satellite.'); setCue(this.ghosts[0], false, 0.55);
+      setCue(this.ghosts[0], false, 0.55);
     }
     updatePrimary();
   }
@@ -874,11 +860,10 @@ function goto(i) {
   satellite.visible = orbitRing.visible = house.visible = mountain.visible = ball.visible = false;
   dialWrap.hidden = true; beam.material.opacity = 0; flag.visible = true;
   stepIx = i;
-  renderDots();
+  renderProgress();
   pendingPrimaryFocus = false;
   nextLabel.textContent = i === STEPS.length - 1 ? 'Play again' : 'Next';
-  setCallout(''); setHint('');
-  setGate(!!gateDone[i] || !!STEPS[i].startsDone);
+  setCallout(''); setGate(!!gateDone[i] || !!STEPS[i].startsDone);
   STEPS[i].enter();
   renderSceneActions();
   scrollTo(0, 0);
@@ -894,7 +879,7 @@ function resetAll() {
 }
 btnNext.addEventListener('click', runPrimary);
 btnBack.addEventListener('click', () => { if (stepIx > 0) goto(stepIx - 1); });
-document.getElementById('btnReset').addEventListener('click', resetAll);
+document.getElementById('btnReset').addEventListener('click', () => { resetAll(); closeSheet(); });
 const sheet = document.getElementById('sheet');
 const infoButton = document.getElementById('btnInfo');
 const closeButton = document.getElementById('btnCloseSheet');
