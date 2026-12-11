@@ -799,7 +799,7 @@ let ts = 0;
 let finaleAt = -1;
 function finaleBeat(){finaleAt=ts;stage.classList.add("finale");btnNext.classList.add("finale-ready");setView("beach",true);}
 function frame() {
-  const dt = Math.min(0.1, clock.getDelta()) * (Q.has('fast') ? 4 : 1);
+  const dt = Math.max(0, Math.min(0.1, clock.getDelta())) * (Q.has('fast') ? 4 : 1);
   ts += dt;
   waterUniforms.tideTime.value=REDUCED?0:ts;
   const celebrating=stepIx===4&&!!gateDone[4]&&finaleAt>=0;
