@@ -59,6 +59,7 @@ def check(app):
         files.append(u)
     js = ''
     used = []
+    js_src = {}
     queue = list(files)
     seen = set()
     depth = 0
@@ -74,6 +75,10 @@ def check(app):
                 continue
             js += t
             used.append(u)
+            for m in JS_ID.finditer(t):
+                for g in m.groups():
+                    if g:
+                        js_src.setdefault(g, set()).add(u)
             d = u.rsplit('/', 1)[0] if '/' in u else ''
             for imp in re.findall(r'''(?:from|import)\s*\(?\s*["'](\.[^"']+)["']''', t):
                 rel = imp[2:] if imp.startswith('./') else imp.lstrip('/')
@@ -108,6 +113,8 @@ def check(app):
     dyn = set()
     for m in DYN_ID.finditer(js):
         dyn.update(g for g in m.groups() if g)
+    dyn.update(i for i in HTML_ID.findall(js) if re.match(r'^[A-Za-z][\w-]*$', i))
+    dyn.update(i for i in re.findall(r'''id\s*:\s*['"]([A-Za-z][\w-]*)['"]''', js))
     html_ids = {i for i in HTML_ID.findall(html) if re.match(r'^[A-Za-z][\w-]*$', i)}
     ref_ids = set()
     for m in REF_ID.finditer(html):
@@ -121,10 +128,14 @@ def check(app):
     css_ids = {i for i in CSS_ID.findall(css_sel)
                if len(i) > 2 and not i.startswith('geist') and not re.match(r'^x[0-9a-f]{2}$', i)}
 
-    missing_js = sorted(js_ids - html_ids - dyn)
+    LIB = re.compile(r'(^|/)(vendor|vendor-|three|lib|libs|polyfill)', re.I)
+    lib_ids = {i for i in (js_ids - html_ids - dyn)
+               if js_src.get(i) and all(LIB.search(f) for f in js_src[i])}
+    missing_js = sorted(js_ids - html_ids - dyn - lib_ids)
     missing_css = sorted(css_ids - html_ids - dyn)
     orphan = sorted(html_ids - js_ids - css_ids - dyn - ref_ids - css_refs)
     return {'id': app.get('id'), 'url': url, 'files': used, 'js_refs': len(js_ids),
+            'lib_ids': sorted(lib_ids),
             'missing_js': missing_js, 'missing_css': missing_css, 'orphan': orphan}
 
 
@@ -145,6 +156,7 @@ def main():
     print(f"checked (main.js + styles.css served): {len(ran)}")
     print(f"skipped (not this family): {len(skipped)}")
     print(f"registry used: {os.path.abspath(REG)}")
+    print("counts are advisory until triaged: a missing id is a fault only if nothing creates it at runtime (innerHTML templates, createElement, id: in a helper object) and nothing in a bundled library uses the name. It cannot see markup the page fetches at runtime.")
     print("wiring counted: script refs $('id') / getElementById('id') / querySelector('#id'); stylesheet #id selectors; markup aria-labelledby, aria-describedby, aria-controls, for, list, form, headers, href=#id. Excluded: url(#sprite) refs, hex colours, ids the script creates at runtime.")
     print(f"FATAL  script expects an element the markup lacks: {len(fatal)}")
     for r in fatal:
