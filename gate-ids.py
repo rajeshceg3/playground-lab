@@ -62,6 +62,12 @@ HTML_ID = re.compile(r"""id\s*=\s*["']([^"']+)["']""")
 # is the eighth time this gate was right about what it read and wrong about what
 # it meant. The marker is named in the output so a reader can check it.
 FOREIGN_HTML = re.compile(r"""__NEXT_DATA__|/_next/|name=["']generator["']\s+content=["'](?:Framer|Next)|data-framer-|data-framer-name|framer-[A-Za-z0-9-]{4,}""", re.I)
+# Per-app exceptions to the family test, named here so an override is visible on
+# every run instead of remembered. Each entry is an app that is this fleet's own
+# work but is served as a framework build, so its markup carries a bundle marker.
+FAMILY_OVERRIDE = set(filter(None, (os.environ.get('GATE_FAMILY_OVERRIDE') or '').split(','))) or {
+    'giza', 'ghana', 'iron-ore-train',
+}
 FOREIGN_ID = re.compile(r"""^(?:dpl_[A-Za-z0-9]{16,}|input-_R_[A-Za-z0-9_]+_|__NEXT_DATA__|_next.*|theme-script|header-sign-up-btn|false)$""")
 # ids referenced from the markup itself (aria-labelledby, label[for], href="#x")
 # are wired, not orphans
@@ -173,7 +179,13 @@ def check(app):
     dyn.update(i for i in HTML_ID.findall(js) if re.match(r'^[A-Za-z][\w-]*$', i))
     dyn.update(i for i in re.findall(r'''id\s*:\s*['"]([A-Za-z][\w-]*)['"]''', js))
     fm = FOREIGN_HTML.search(html)
-    if fm:
+
+    def _norm(x):
+        return re.sub(r'[^a-z0-9]', '', str(x or '').lower())
+    _ovn = {_norm(k) for k in FAMILY_OVERRIDE}
+    override = (_norm(app.get('id')) in _ovn
+                or any(n in _norm(url) for n in _ovn if len(n) >= 5))
+    if fm and not override:
         return {'id': app.get('id'), 'url': url, 'skipped': f"embeds a foreign bundle (marker: {fm.group(0)[:40]})"}
     html_ids = {i for i in HTML_ID.findall(html) if re.match(r'^[A-Za-z][\w-]*$', i)}
     foreign_ids = {i for i in html_ids if FOREIGN_ID.match(i)}
@@ -207,7 +219,9 @@ def check(app):
             'lib_ids': sorted(lib_ids),
             'missing_js': missing_js, 'unproven_js': unproven_js,
             'missing_css': missing_css, 'orphan': orphan, 'unproven_html': unproven_html,
-            'foreign_ids': sorted(foreign_ids)}
+            'foreign_ids': sorted(foreign_ids),
+            'override': bool(fm and override), 'marker': fm.group(0)[:40] if fm else None,
+            'override_unreadable': bool(override and not js_ids and html_ids)}
 
 
 def main():
@@ -252,6 +266,12 @@ def main():
     for r in sorted(ran, key=lambda x: x['id']):
         print(f"  {r['id']:30s} files:{','.join(r.get('files') or [])[:30]:30s} js-refs:{r['js_refs']:<3d} js-missing:{len(r['missing_js'])} css-missing:{len(r['missing_css'])} orphan:{len(r['orphan'])}")
     uph = [r for r in ran if r.get('unproven_html')]
+    ov = [r for r in ran if r.get('override')]
+    if ov:
+        print(f"OVERRIDE  family test bypassed by name for {len(ov)} apps that are this fleet's own work served as a framework build: {', '.join(r['id'] for r in ov)}")
+        for r in ov:
+            note = ("  NO READABLE REFERENCES: the served script yielded no id lookup at all, so this app is not judged by id and its clean row means nothing" if r.get('override_unreadable') else "")
+            print(f"  {r['id']:34s} judged despite marker {r.get('marker')}{note}")
     fids = [r for r in ran if r.get('foreign_ids')]
     print(f"FOREIGN  id in the markup that belongs to an embedded bundle, not to this app: {len(fids)} apps, {sum(len(r['foreign_ids']) for r in fids)} ids (not counted as orphans)")
     for r in fids:
