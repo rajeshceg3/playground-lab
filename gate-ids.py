@@ -56,6 +56,13 @@ DYN_ID = re.compile(r"""\.id\s*=\s*['"]([A-Za-z][\w-]*)['"]|setAttribute\(\s*['"
 CSS_ID = re.compile(r"#([A-Za-z][\w-]*)")
 HEX = re.compile(r'^(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$')
 HTML_ID = re.compile(r"""id\s*=\s*["']([^"']+)["']""")
+# A page that is a shell around somebody else's bundle is not this family. Its
+# ids belong to that bundle - a Next deployment id, a React useId input, a
+# hosted gallery's sign-up button - and reporting them as this fleet's orphans
+# is the eighth time this gate was right about what it read and wrong about what
+# it meant. The marker is named in the output so a reader can check it.
+FOREIGN_HTML = re.compile(r"""__NEXT_DATA__|/_next/|name=["']generator["']\s+content=["'](?:Framer|Next)|data-framer-|data-framer-name|framer-[A-Za-z0-9-]{4,}""", re.I)
+FOREIGN_ID = re.compile(r"""^(?:dpl_[A-Za-z0-9]{16,}|input-_R_[A-Za-z0-9_]+_|__NEXT_DATA__|_next.*|theme-script|header-sign-up-btn|false)$""")
 # ids referenced from the markup itself (aria-labelledby, label[for], href="#x")
 # are wired, not orphans
 REF_ID = re.compile(r"""(?:aria-labelledby|aria-describedby|aria-controls|for|list|form|headers)\s*=\s*["']([^"']+)["']|href\s*=\s*["']#([^"']+)["']""")
@@ -165,7 +172,12 @@ def check(app):
         dyn.update(g for g in m.groups() if g)
     dyn.update(i for i in HTML_ID.findall(js) if re.match(r'^[A-Za-z][\w-]*$', i))
     dyn.update(i for i in re.findall(r'''id\s*:\s*['"]([A-Za-z][\w-]*)['"]''', js))
+    fm = FOREIGN_HTML.search(html)
+    if fm:
+        return {'id': app.get('id'), 'url': url, 'skipped': f"embeds a foreign bundle (marker: {fm.group(0)[:40]})"}
     html_ids = {i for i in HTML_ID.findall(html) if re.match(r'^[A-Za-z][\w-]*$', i)}
+    foreign_ids = {i for i in html_ids if FOREIGN_ID.match(i)}
+    html_ids -= foreign_ids
     ref_ids = set()
     for m in REF_ID.finditer(html):
         for g in m.groups():
@@ -194,7 +206,8 @@ def check(app):
     return {'id': app.get('id'), 'url': url, 'files': used, 'js_refs': len(js_ids),
             'lib_ids': sorted(lib_ids),
             'missing_js': missing_js, 'unproven_js': unproven_js,
-            'missing_css': missing_css, 'orphan': orphan, 'unproven_html': unproven_html}
+            'missing_css': missing_css, 'orphan': orphan, 'unproven_html': unproven_html,
+            'foreign_ids': sorted(foreign_ids)}
 
 
 def main():
@@ -239,10 +252,15 @@ def main():
     for r in sorted(ran, key=lambda x: x['id']):
         print(f"  {r['id']:30s} files:{','.join(r.get('files') or [])[:30]:30s} js-refs:{r['js_refs']:<3d} js-missing:{len(r['missing_js'])} css-missing:{len(r['missing_css'])} orphan:{len(r['orphan'])}")
     uph = [r for r in ran if r.get('unproven_html')]
+    fids = [r for r in ran if r.get('foreign_ids')]
+    print(f"FOREIGN  id in the markup that belongs to an embedded bundle, not to this app: {len(fids)} apps, {sum(len(r['foreign_ids']) for r in fids)} ids (not counted as orphans)")
+    for r in fids:
+        print(f"  {r['id']:34s} {r['foreign_ids']}")
     print(f"UNTRACED  id in the markup, named in the script only as a quoted string: {len(uph)} apps, {sum(len(r['unproven_html']) for r in uph)} ids")
     print(f"ORPHAN ids in markup (not named in the script at all, not styled, not referenced by aria/for/href): {len(orph)}")
     print("  an unreferenced id is not a dead control. A control wired by class, by delegation on a parent, or behind a guard a reader cannot see is invisible to this gate. What the markup holds and what a click does is the triage below, and it needs a browser.")
     tri = {}
+    tri_path = TRIAGE_IN
     if TRIAGE_RUN:
         import subprocess
         mjs = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'gate-ids-triage.mjs')
@@ -255,9 +273,9 @@ def main():
                 subprocess.run(['node', mjs, os.path.abspath(os.environ.get('GATE_OUT', 'gate-ids-results.json')), tpath, os.environ.get('GATE_TRIAGE_MINUTES', '8')], check=False)
             except FileNotFoundError:
                 print("TRIAGE not run: node not on PATH")
-        TRIAGE_IN = tpath
-    if TRIAGE_IN and os.path.exists(TRIAGE_IN):
-        tri = json.load(open(TRIAGE_IN))
+        tri_path = tpath
+    if tri_path and os.path.exists(tri_path):
+        tri = json.load(open(tri_path))
     if tri:
         agg = {'absent': 0, 'hidden': 0, 'visible': 0, 'wired': 0, 'listener-only': 0, 'could-not-tell': 0, 'not-a-control': 0}
         for r in orph:
