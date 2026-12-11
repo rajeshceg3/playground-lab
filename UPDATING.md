@@ -2,6 +2,9 @@
 
 Fleet rule: **edit in the category repo first; repo `main` always equals live.**
 
+Typography rule (fleet-wide): **uppercase is for labels, never for a sentence.** All-caps is only for a word or two that reads as a mark (a badge, a brand, a silkscreen part name, an axis or diagram label, a one- or two-word control). Never for a question, an instruction, a caption, a step title or a lesson title, whether the caps come from `text-transform`, a literal all-caps string, or `.toUpperCase()` on authored text. Fix the mechanism, not the wording. Full text and the measured example: `science-concepts/KIDS-APP-STANDARDS.md` § Typography.
+
+
 1. Edit files in the app's folder here. Commit and push.
 2. Deploy the folder to the app's existing host project (binding table below). Never create a new project or change the URL.
 3. Run `scripts/verify-live.sh`. Every file must match live. If live was edited directly (drift), re-sync the folder from live first, then apply your change.
