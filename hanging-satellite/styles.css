@@ -356,3 +356,5 @@ body.paper .sheetRow{border-color:rgba(47,37,23,.14);background:rgba(47,37,23,.0
   border:1px solid var(--pill-border);background:var(--pill-bg);color:var(--cream);
   font-size:14px;line-height:1;cursor:pointer}
 .sheetRow button:disabled{opacity:.45;cursor:default}
+/* a settings row whose control cannot do anything yet has no business being visible */
+.sheetRow:has(button.not-ready){display:none}
