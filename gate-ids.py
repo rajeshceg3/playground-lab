@@ -156,7 +156,7 @@ def main():
     print(f"checked (main.js + styles.css served): {len(ran)}")
     print(f"skipped (not this family): {len(skipped)}")
     print(f"registry used: {os.path.abspath(REG)}")
-    print("counts are advisory until triaged: a missing id is a fault only if nothing creates it at runtime (innerHTML templates, createElement, id: in a helper object) and nothing in a bundled library uses the name. It cannot see markup the page fetches at runtime.")
+    print("counts are advisory until triaged: a missing id is a fault only if nothing creates it at runtime (innerHTML templates, createElement, id: in a helper object) and nothing in a bundled library uses the name. It cannot see two things and never will: markup the page fetches at runtime (fetch + innerHTML), and an id passed into a helper that assigns it (btn('Back','ghost',goBack,'bBack')). Both are named here so a clean result is not read as more than it is.")
     print("wiring counted: script refs $('id') / getElementById('id') / querySelector('#id'); stylesheet #id selectors; markup aria-labelledby, aria-describedby, aria-controls, for, list, form, headers, href=#id. Excluded: url(#sprite) refs, hex colours, ids the script creates at runtime.")
     print(f"FATAL  script expects an element the markup lacks: {len(fatal)}")
     for r in fatal:
