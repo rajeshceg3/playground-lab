@@ -396,6 +396,7 @@ var crank = {
     gain: 1,
     center: new Vector3(),
     begin(i) {
+      turnSeq++; turnDelay = false;
       if (!this.target) return !1;
       this.target.getWorldPosition(this.center);
       let t = projectPoint(this.center);
@@ -433,6 +434,18 @@ var crank = {
 function setDiscoveries(i) {
   discoveries = i;
 }
+
+/* ---------- three-beat focus: approved question premises (parent ruling 12:27) ---------- */
+var questions = [
+  "The crank spins in your hand. Will the flag wheel across the gap spin too?",
+  "When the edges touch, which way does the far wheel roll?",
+  "Can smooth edges wind up the stone?",
+  "What changes when the edges grow teeth?",
+  "Will the big wheel turn faster, or lift more?",
+  "Swapped around: what does one slow turn of the big wheel do now?",
+  "Two more wheels snap into the middle, locked as one. Where does your turning go now?",
+  "The pair is locked in. What do your turns become now?"
+];
 const flow = new Sequence(7);
 const snapshots = new Map(), inputTimes = new WeakMap();
 let returnFocusToPrimary = false;
@@ -450,9 +463,9 @@ function paintDots() {
 function setReady() { paintPrimary(); }
 function paintPrimary() {
   const placing = discoveryIndex === 6 && !compoundDiscovery.placed;
-  primaryLabel.textContent = flow.busy ? (flow.turn.kind === 'rewind' ? 'Rewinding...' : 'Turning...') : flow.phase === 'result-ready' ? 'See what happened' : flow.phase === 'feedback' ? (discoveryIndex === 6 ? 'Play again' : 'Next discovery') : placing ? 'Place the gear pair' : 'Turn the crank';
-  function available(el,on){el.disabled=!on;el.inert=!on;el.classList.toggle('not-ready',!on);el.setAttribute('aria-hidden',String(!on));}
-  available(primary,!(flow.busy || flow.paused || coverOpen));
+  primaryLabel.textContent = (flow.busy || turnDelay) ? (flow.turn && flow.turn.kind === 'rewind' ? 'Rewinding...' : (turnDelay && !flow.busy && discoveryIndex === 6 && !compoundDiscovery.placed ? 'Placing...' : 'Turning...')) : flow.phase === 'result-ready' ? 'See what happened' : flow.phase === 'feedback' ? (discoveryIndex === 6 ? 'Play again' : 'Next discovery') : placing ? 'Place the gear pair' : 'Turn the crank';
+  function available(el,on){el.inert=!on;el.classList.toggle('not-ready',!on);el.setAttribute('aria-hidden',String(!on));}
+  available(primary,!(flow.busy || turnDelay || flow.paused || coverOpen));
   primary.setAttribute('aria-busy', String(flow.busy));
   primary.classList.remove('ready');
   available(backButton,!coverOpen&&!flow.paused&&!(flow.turn?.kind === 'rewind' || (discoveryIndex === 0 && flow.phase === 'active' && !flow.busy)));
@@ -464,7 +477,7 @@ function complete(index, text) {
   if (index !== discoveryIndex || !flow.achieve(text)) return;
   completed[index] = true;playCue('result');
   crank.active = false; crank.vel = 0;
-  say('What changed?'); paintPrimary();
+  pendingReveal = true; paintPrimary();
 }
 function rigs() { return [smoothRig, equalRig, slowRig, fastRig, compoundRig]; }
 function capture() {
@@ -500,11 +513,16 @@ function reset() {
   discoveries.forEach(d=>d.reset?.()); enterDiscovery(0, false);
 }
 function placePair() {
-  if (compoundDiscovery.placed || flow.phase !== 'active' || flow.busy) return;
-  compoundDiscovery.placed = true; ghostPair(false);
-  for(const wheel of [compoundRig.wheels[1],compoundRig.wheels[2]]) {wheel.userData.pop = reducedMotion ? 1 : .001;wheel.scale.setScalar(reducedMotion ? 1 : .6);}
-  crank.target = compoundRig.wheels[0]; crank.gain = 1; compoundDiscovery.a0 = crank.angle;
-  say('Now turn the crank.'); paintPrimary();
+  if (compoundDiscovery.placed || flow.phase !== 'active' || flow.busy || turnDelay) return;
+  const tk = ++turnSeq; turnDelay = true; paintPrimary();
+  setTimeout(() => {
+    turnDelay = false;
+    if (tk !== turnSeq || compoundDiscovery.placed || flow.phase !== 'active' || flow.busy) { paintPrimary(); return; }
+    compoundDiscovery.placed = true; ghostPair(false);
+    for(const wheel of [compoundRig.wheels[1],compoundRig.wheels[2]]) {wheel.userData.pop = reducedMotion ? 1 : .001;wheel.scale.setScalar(reducedMotion ? 1 : .6);}
+    crank.target = compoundRig.wheels[0]; crank.gain = 1; compoundDiscovery.a0 = crank.angle;
+    say(questions[7]); paintPrimary();
+  }, reducedMotion ? 150 : 550);
 }
 function acceptInput(event) {
   const control=event?.currentTarget || primary, now=performance.now();
@@ -535,14 +553,14 @@ function primaryAction(event) {
   if(flow.phase === 'result-ready') {if(flow.reveal())say(flow.results[discoveryIndex]);}
   else if(flow.phase === 'feedback') {if(discoveryIndex === 6)reset();else enterDiscovery(discoveryIndex + 1);}
   else if(discoveryIndex === 6 && !compoundDiscovery.placed) placePair();
-  else if(flow.beginTurn(crank.angle, reducedMotion)) {returnFocusToPrimary=document.activeElement===primary;crank.active=false;crank.vel=0;}
+  else tapTurn();
   paintPrimary();
 }
 function goBack() {
+  turnSeq++; turnDelay = false;
   if(coverOpen || flow.paused)return;
   if(flow.busy && discoveryIndex===0){if(flow.rewindFirst(crank.angle,reducedMotion)){returnFocusToPrimary=true;completed[0]=false;snapshots.delete(0);crank.active=false;crank.vel=0;say(prompts[0]);paintPrimary();}return;}
   if(flow.busy) {flow.turn=null;crank.vel=0;}
-  if(flow.phase === 'feedback') {flow.phase='result-ready';say('What changed?');paintPrimary();return;}
   if(flow.phase !== 'active') {
     flow.phase = 'active'; completed[discoveryIndex] = false; snapshots.delete(discoveryIndex);
     enterDiscovery(discoveryIndex, false);
@@ -563,6 +581,14 @@ function bindUI() {
   close.addEventListener('click',closeSheet);sheet.addEventListener('click',e=>{if(e.target===sheet)closeSheet();});
   addEventListener('keydown',e=>{
     if((e.key==='Enter'||e.key===' ')&&e.repeat){e.preventDefault();return;}
+    if(e.key==='ArrowRight'){
+      if(coverOpen||flow.paused)return;
+      e.preventDefault();
+      if(flow.phase==='feedback'){if(discoveryIndex===6)reset();else enterDiscovery(discoveryIndex+1);}
+      else if(flow.phase==='active'&&!flow.busy){if(discoveryIndex===6&&!compoundDiscovery.placed)placePair();else tapTurn();}
+      return;
+    }
+    if(e.key==='ArrowLeft'){if(coverOpen||flow.paused)return;e.preventDefault();goBack();return;}
     if(coverOpen&&e.key==='Tab'){e.preventDefault();document.getElementById('openerStart')?.focus();return;}
     if(e.key==='Escape')closeSheet();
     if(e.key==='Tab'&&!sheet.hidden){const items=[...sheet.querySelectorAll('a,button')];if(e.shiftKey&&document.activeElement===items[0]){e.preventDefault();items.at(-1).focus();}else if(!e.shiftKey&&document.activeElement===items.at(-1)){e.preventDefault();items[0].focus();}}
@@ -935,7 +961,7 @@ function ghostPair(i) {
 smoothRig.hoists[0].obj.visible = !1;
 var gapDiscovery = {
     enter() {
-      showRig(smoothRig, !0), smoothRig.hoists[0].obj.visible = !1, smoothRig.wheels[0].position.x = -.9, smoothRig.wheels[1].position.x = .9, positionTouchGlow(smoothGlow, smoothRig.wheels[0], smoothRig.wheels[1]), this.a0 = crank.angle, this.w0 = 0, crank.target = smoothRig.wheels[0], crank.gain = 1, say("This crank turns easily. But that little flag wheel is out of reach."), setHint("Drag the crank around."), fitScene(smoothRig);
+      showRig(smoothRig, !0), smoothRig.hoists[0].obj.visible = !1, smoothRig.wheels[0].position.x = -.9, smoothRig.wheels[1].position.x = .9, positionTouchGlow(smoothGlow, smoothRig.wheels[0], smoothRig.wheels[1]), this.a0 = crank.angle, this.w0 = 0, crank.target = smoothRig.wheels[0], crank.gain = 1, say(questions[0]), setHint(""), fitScene(smoothRig);
     },
     exit() {
       showRig(smoothRig, !1);
@@ -950,7 +976,7 @@ var gapDiscovery = {
   },
   touchDiscovery = {
     enter() {
-      showRig(smoothRig, !0), smoothRig.hoists[0].obj.visible = !1, this.slide = 0, this.a0 = crank.angle, crank.target = smoothRig.wheels[0], crank.gain = 1, say("Now let the edges touch."), setHint("Turn the crank again."), fitScene(smoothRig, 0, baseCameraScale + .05);
+      showRig(smoothRig, !0), smoothRig.hoists[0].obj.visible = !1, this.slide = 0, this.a0 = crank.angle, crank.target = smoothRig.wheels[0], crank.gain = 1, say(questions[1]), setHint("Turn the crank again."), fitScene(smoothRig, 0, baseCameraScale + .05);
     },
     exit() {
       showRig(smoothRig, !1), smoothGlow.material.opacity = 0;
@@ -968,7 +994,7 @@ var gapDiscovery = {
   },
   slipDiscovery = {
     enter() {
-      showRig(smoothRig, !0), smoothRig.hoists[0].obj.visible = !0, smoothRig.wheels[0].position.x = -.555, smoothRig.wheels[1].position.x = .555, positionTouchGlow(smoothGlow, smoothRig.wheels[0], smoothRig.wheels[1]), this.a0 = crank.angle, this.lift = 0, this.fl = 0, crank.target = smoothRig.wheels[0], crank.gain = 1, say("Use the far wheel to wind up the stone."), setHint("Turn hard and lift it."), fitScene(smoothRig, 0, baseCameraScale - .1);
+      showRig(smoothRig, !0), smoothRig.hoists[0].obj.visible = !0, smoothRig.wheels[0].position.x = -.555, smoothRig.wheels[1].position.x = .555, positionTouchGlow(smoothGlow, smoothRig.wheels[0], smoothRig.wheels[1]), this.a0 = crank.angle, this.lift = 0, this.fl = 0, crank.target = smoothRig.wheels[0], crank.gain = 1, say(questions[2]), setHint("Turn hard and lift it."), fitScene(smoothRig, 0, baseCameraScale - .1);
     },
     exit() {
       showRig(smoothRig, !1), smoothGlow.material.opacity = 0;
@@ -986,7 +1012,7 @@ var gapDiscovery = {
   },
   teethDiscovery = {
     enter() {
-      showRig(equalRig, !0), this.pop = 0, this.a0 = crank.angle, this.C = meshPhase(equalRig.wheels[0], equalRig.wheels[1]), crank.target = equalRig.wheels[0], crank.gain = 1, say("Give the edges teeth."), setHint("Wind the stone up now."), fitScene(equalRig, 0, baseCameraScale - .1);
+      showRig(equalRig, !0), this.pop = 0, this.a0 = crank.angle, this.C = meshPhase(equalRig.wheels[0], equalRig.wheels[1]), crank.target = equalRig.wheels[0], crank.gain = 1, say(questions[3]), setHint("Wind the stone up now."), fitScene(equalRig, 0, baseCameraScale - .1);
     },
     exit() {
       showRig(equalRig, !1), equalGlow.material.opacity = 0;
@@ -1005,7 +1031,7 @@ var gapDiscovery = {
   firstDiscoveries = [gapDiscovery, touchDiscovery, slipDiscovery, teethDiscovery];
 var slowDiscovery = {
     enter() {
-      showRig(slowRig, !0), this.a0 = crank.angle, this.C = meshPhase(slowRig.wheels[0], slowRig.wheels[1]), crank.target = slowRig.wheels[0], crank.gain = 1, say("Guess first: will the big wheel turn faster, or lift more?"), setHint("Keep turning - watch your dot and its dot."), fitScene(slowRig, 0, 1.05);
+      showRig(slowRig, !0), this.a0 = crank.angle, this.C = meshPhase(slowRig.wheels[0], slowRig.wheels[1]), crank.target = slowRig.wheels[0], crank.gain = 1, say(questions[4]), setHint("Keep turning - watch your dot and its dot."), fitScene(slowRig, 0, 1.05);
     },
     exit() {
       showRig(slowRig, !1), slowGlow.material.opacity = 0;
@@ -1022,7 +1048,7 @@ var slowDiscovery = {
   },
   fastDiscovery = {
     enter() {
-      showRig(fastRig, !0), this.a0 = crank.angle, this.C = meshPhase(fastRig.wheels[0], fastRig.wheels[1]), crank.target = fastRig.wheels[0], crank.gain = 1, say("Same teeth, swapped around. Turn the big wheel now."), setHint("One slow turn - watch the pinwheel."), fitScene(fastRig, 0, 1.05);
+      showRig(fastRig, !0), this.a0 = crank.angle, this.C = meshPhase(fastRig.wheels[0], fastRig.wheels[1]), crank.target = fastRig.wheels[0], crank.gain = 1, say(questions[5]), setHint("One slow turn - watch the pinwheel."), fitScene(fastRig, 0, 1.05);
     },
     exit() {
       showRig(fastRig, !1), fastGlow.material.opacity = 0;
@@ -1039,7 +1065,7 @@ var slowDiscovery = {
   },
   compoundDiscovery = {
     enter() {
-      showRig(compoundRig, !0), this.placed = !0, this.a0 = crank.angle, ghostPair(!1), this.C1 = meshPhase(compoundRig.wheels[0], compoundRig.wheels[1]), this.C2 = meshPhase(compoundRig.wheels[2], compoundRig.wheels[3], this.C1), crank.target = compoundRig.wheels[0], crank.gain = 1, say("Two more wheels snap into the middle, locked together as one."), setHint("Turn the crank - slow and steady."), fitScene(compoundRig, 0, 1.32), this.pulse = 0;
+      showRig(compoundRig, !0), this.placed = !0, this.a0 = crank.angle, ghostPair(!1), this.C1 = meshPhase(compoundRig.wheels[0], compoundRig.wheels[1]), this.C2 = meshPhase(compoundRig.wheels[2], compoundRig.wheels[3], this.C1), crank.target = compoundRig.wheels[0], crank.gain = 1, say(questions[6]), setHint("Turn the crank - slow and steady."), fitScene(compoundRig, 0, 1.32), this.pulse = 0;
       this.revealTime=0;this.revealActive=!reducedMotion;
       lockGlow.material.opacity=reducedMotion?.13:0;
       if(this.revealActive){
@@ -1054,7 +1080,7 @@ var slowDiscovery = {
       showRig(compoundRig, !1), ghostPair(!1), compoundGlowA.material.opacity = 0, compoundGlowB.material.opacity = 0;
     },
     down(i) {
-      this.placed || (hitTest(i, compoundRig.wheels[1]) || hitTest(i, compoundRig.wheels[2])) && (this.placed = !0, ghostPair(!1), reducedMotion || (compoundRig.wheels[1].userData.pop = .001, compoundRig.wheels[2].userData.pop = .001), crank.target = compoundRig.wheels[0], crank.gain = 1, this.a0 = crank.angle, say("Now turn the crank."), setHint("Slow and steady."));
+      this.placed || (hitTest(i, compoundRig.wheels[1]) || hitTest(i, compoundRig.wheels[2])) && (this.placed = !0, ghostPair(!1), reducedMotion || (compoundRig.wheels[1].userData.pop = .001, compoundRig.wheels[2].userData.pop = .001), crank.target = compoundRig.wheels[0], crank.gain = 1, this.a0 = crank.angle, say(questions[7]), setHint(""));
     },
     update(i, t) {
       if (!this.placed) {
@@ -1083,7 +1109,7 @@ var slowDiscovery = {
       let o = crank.active || Math.abs(crank.vel) > .5 ? .5 : 0;
       compoundGlowA.material.opacity = o, compoundGlowB.material.opacity = o;
       let c = compoundRig.hoists[0];
-      c.lift = Math.max(c.lift || 0, 10 / 20 * (10 / 20) * e * .06), c.len = Math.max(minimumRope, c.len0 - c.lift), syncHoist(c.obj, hoistAnchor(a), c.len), c.len <= minimumRope + .001 && complete(6, "Four crank turns make one output turn: slower, with more turning force. Gears do not create energy. Try swapping the wheel sizes, and predict what changes.");
+      c.lift = Math.max(c.lift || 0, 10 / 20 * (10 / 20) * e * .06), c.len = Math.max(minimumRope, c.len0 - c.lift), syncHoist(c.obj, hoistAnchor(a), c.len), c.len <= minimumRope + .001 && complete(6, "Four crank turns make one output turn: slower, with more turning force. Gears do not create energy - only trade.");
     },
     reset() {
       resetHoists(compoundRig), this.placed = !1;
@@ -1106,6 +1132,7 @@ function frame(now) {
       if(angle!==null){crank.angle=angle;crank.vel=flow.busy?1:0;}
       else if(flow.phase==='active')crank.tick(dt,crank.active);
       discoveries[discoveryIndex].update?.(dt,elapsed);
+      if(pendingReveal&&!flow.busy){pendingReveal=false;if(flow.reveal())say(flow.results[discoveryIndex]);paintPrimary();}
       if(turning&&!flow.busy){if(rewinding)elapsed=0;crank.vel=0;paintPrimary();if(returnFocusToPrimary&&(document.activeElement===document.body||document.activeElement===backButton))primary.focus({preventScroll:true});returnFocusToPrimary=false;}
     }
     const motes=scene.getObjectByName('motes');if(motes&&!reducedMotion)motes.rotation.y+=dt*.006;
@@ -1165,7 +1192,7 @@ window.__gears = {
     return crank.angle;
   },
   nextDisabled() {
-    return document.getElementById("btnNext").disabled;
+    return document.getElementById("btnNext").classList.contains("not-ready");
   },
   crankPos: crankPos,
   project: project,
@@ -1178,3 +1205,72 @@ const muteBtn=document.getElementById('mute');
 function paintMute(){if(!muteBtn)return;muteBtn.classList.toggle('off',muted);muteBtn.setAttribute('aria-pressed',String(muted));muteBtn.setAttribute('aria-label',muted?'Sound is off, tap to unmute':'Sound is on, tap to mute');}
 muteBtn&&muteBtn.addEventListener('click',()=>{muted=!muted;try{localStorage.setItem('gt-mute',muted?'1':'0')}catch(e){}paintMute();if(!muted)playCue('turn');});
 paintMute();
+
+/* tap-triggered canned turn: +0.55s (+0.15 RM) after the tap, cancellable by a real drag */
+var turnDelay = false, turnSeq = 0, pendingReveal = false;
+function tapTurn() {
+  if (turnDelay || flow.busy || flow.phase !== 'active') return;
+  const tk = ++turnSeq; turnDelay = true; paintPrimary();
+  setTimeout(() => {
+    turnDelay = false;
+    if (tk !== turnSeq) { paintPrimary(); return; }
+    if (flow.beginTurn(crank.angle, reducedMotion)) { returnFocusToPrimary = document.activeElement === primary; crank.active = false; crank.vel = 0; }
+    paintPrimary();
+  }, reducedMotion ? 150 : 550);
+}
+
+/* ---------- three-beat cue: premise alone -> cue after dwell -> stop on first interaction ---------- */
+window.__cue = { on: false, fade: 0 };
+{
+  const cueRing = document.createElement('div');
+  cueRing.className = 'cueRing3'; cueRing.hidden = true; document.body.appendChild(cueRing);
+  const CUE_DWELL = reducedMotion ? 900 : 1500, CUE_FADE = reducedMotion ? 400 : 600;
+  /* gate fix: the wait scales with the sentence, so a slow reader is not beaten by the ring */
+  const cueDelay = (q) => reducedMotion ? 1800 : Math.min(4600, Math.max(2200, 1000 + (q || '').length * 1000 / 26));
+  const calloutEl = document.getElementById('callout');
+  let cueOnAt = Infinity, prevCueText = '', stoppedText = null, prevStep = -1, latchedR = 0, latchDX = 0, latchDY = 0, wasCovered = false;
+  new MutationObserver(() => { prevCueText = calloutEl.textContent; stoppedText = null; cueOnAt = performance.now() + cueDelay(calloutEl.textContent); window.__cue.on = false; window.__cue.fade = 0; cueRing.hidden = true; }).observe(calloutEl, { childList: true, characterData: true, subtree: true });
+  const cueShowing = () => window.__cue.on || !cueRing.hidden;
+  function stopCue() { if (!cueShowing()) return; cueOnAt = Infinity; stoppedText = calloutEl.textContent; cueRing.hidden = true; window.__cue.on = false; window.__cue.fade = 0; }
+  renderer.domElement.addEventListener('pointerdown', stopCue, true);
+  primary.addEventListener('pointerdown', stopCue, true);
+  addEventListener('keydown', function (e) { if (e.key.indexOf('Arrow') === 0) stopCue(); }, true);
+  function cueTick() {
+    requestAnimationFrame(cueTick);
+    const ct = calloutEl.textContent;
+    if (ct !== prevCueText) { prevCueText = ct; cueOnAt = performance.now() + cueDelay(calloutEl.textContent); }
+    if (discoveryIndex !== prevStep) { prevStep = discoveryIndex; stoppedText = null; cueOnAt = performance.now() + cueDelay(calloutEl.textContent); }
+    if (coverOpen || flow.paused) wasCovered = true;
+    else if (wasCovered) { wasCovered = false; cueOnAt = performance.now() + cueDelay(calloutEl.textContent); }
+    const past = performance.now() >= cueOnAt;
+    const gateOk = flow.phase === 'feedback';
+    let need = flow.phase === 'active' && !gateOk && !flow.busy && !turnDelay && !flow.paused && !coverOpen && stoppedText !== ct;
+    need = need && ct.trim().length > 0;
+    const rad = (Math.min(120, innerWidth * 0.4) - 6) / 2.28;
+    window.__cue.on = need && past;
+    calloutEl.classList.toggle('muted', window.__cue.on);
+    window.__cue.fade = window.__cue.on ? Math.min(1, (performance.now() - cueOnAt) / CUE_FADE) : 0;
+    if (!window.__cue.on) { cueRing.hidden = true; return; }
+    const raw = (discoveryIndex === 6 && !compoundDiscovery.placed) ? window.__gears.pairPos() : crankPos();
+    let pos = raw && isFinite(raw.x) && isFinite(raw.y) ? { x: raw.x, y: raw.y } : null;
+    if (!pos) { cueRing.hidden = true; return; }
+    const topEdge = document.getElementById('hud').getBoundingClientRect().bottom;
+    const botEdge = document.getElementById('callout').getBoundingClientRect().top;
+    if (cueRing.hidden) {
+      latchedR = Math.min(rad, (pos.x - 20) / 1.14, (innerWidth - 20 - pos.x) / 1.14, (pos.y - topEdge - 12) / 1.14, (botEdge - 12 - pos.y) / 1.14);
+      if (latchedR < 26) {
+        latchedR = 26;
+        latchDX = Math.max(20 + 26 * 1.14, Math.min(innerWidth - 20 - 26 * 1.14, pos.x)) - pos.x;
+        latchDY = Math.max(topEdge + 12 + 26 * 1.14, Math.min(botEdge - 12 - 26 * 1.14, pos.y)) - pos.y;
+      } else { latchDX = 0; latchDY = 0; }
+    }
+    const rr = latchedR;
+    pos = { x: pos.x + latchDX, y: pos.y + latchDY };
+    pos = { x: Math.max(20 + rr * 1.14, Math.min(innerWidth - 20 - rr * 1.14, pos.x)), y: Math.max(topEdge + 12 + rr * 1.14, Math.min(botEdge - 12 - rr * 1.14, pos.y)) };
+    cueRing.hidden = false;
+    cueRing.style.opacity = window.__cue.fade;
+    cueRing.style.left = pos.x + 'px'; cueRing.style.top = pos.y + 'px';
+    cueRing.style.width = (rr * 2) + 'px'; cueRing.style.height = (rr * 2) + 'px';
+  }
+  requestAnimationFrame(cueTick);
+}

@@ -2,7 +2,7 @@
    Offline, no dependencies. The lesson owns its subject, geometry and layout. */
 (function () {
   'use strict';
-  const VERSION = '2.0.0';
+  const VERSION = '2.1.0';
   const STORAGE_KEY = 'learning-playground-theme-v2';
   const freeze = value => {
     Object.values(value).forEach(child => { if (child && typeof child === 'object' && !Object.isFrozen(child)) freeze(child); });
@@ -11,8 +11,8 @@
   const modes = freeze({
     light: {
       name: 'Light',
-      ui: { ink:'#3d2b15', muted:'#695538', accent:'#a65b23', focus:'#167d91', surface:'#f8edda', edge:'#a28a68', top:'#fbf3e2', middle:'#f6e9ce', low:'#e5d0a9', action:'#a5422c', actionInk:'#fffaf0' },
-      materials: { wood:'#b87f52', stone:'#b8b4a7', metal:'#7d969e', ceramic:'#d29270', paper:'#e8d4af', copper:'#b97945', brass:'#bf934b', charcoal:'#344450', water:'#4d9ca7', leaf:'#729665', red:'#b85647', blue:'#3e7d92', amber:'#c58a24' },
+      ui: { ink:'#22303a', muted:'#51636e', accent:'#0f7d8c', focus:'#167d91', surface:'#f2f7f9', edge:'#8fa5b0', top:'#eef4f6', middle:'#e4edf2', low:'#d2e0e8', action:'#12607a', actionInk:'#f4fbfb' },
+      materials: { wood:'#3a4a56', stone:'#b8b4a7', metal:'#7d969e', ceramic:'#d29270', paper:'#e8eef0', copper:'#b97945', brass:'#d9a53c', charcoal:'#344450', water:'#4d9ca7', leaf:'#729665', red:'#d14b3c', blue:'#1e8a96', amber:'#c58a24' },
       lighting: { sky:'#fff8ec', ground:'#b4bec1', hemisphere:1.75, key:'#fff2d8', keyPower:2.0, fill:'#c5e5f1', fillPower:0.85, background:'#f6e9ce' }
     },
     dark: {
@@ -55,7 +55,7 @@
     button.type='button';
     button.classList.add('learning-theme-choice');
     const unlisten=subscribe(state=>{
-      button.textContent=state.name;
+      button.innerHTML=state.mode==='light'?'&#9790;':'&#9788;';
       button.setAttribute('aria-label','Color mode: '+state.name+'. Switch to '+(state.mode==='light'?'Dark':'Light'));
       button.title=state.storageAvailable ? 'Change color mode' : 'Change color mode. This browser is not saving the choice.';
       if (onChange) onChange(state);

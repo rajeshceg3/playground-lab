@@ -29,15 +29,15 @@
 html[data-theme="dark"] { --subj-action:#9ec5e0; --subj-ink:#122e46; --subj-press:#83b2d4; --subj-off-bg:#2c4559; --subj-off-ink:#bdd1e0; --subj-focus:#e7a08f; }
 :root {
   /* Light fallbacks. learning-theme.js sets the live values before first paint. */
-  --ink: #3d2b15;
-  --cream: #3d2b15;
-  --cream-dim: #695538;
-  --amber: #a65b23;
-  --amber-deep: #a65b23;
-  --theme-ink: #3d2b15; --theme-muted: #695538; --theme-focus: #167d91;
-  --theme-surface: #f8edda; --theme-edge: #a28a68;
-  --page-top: #fbf3e2; --page-mid: #f6e9ce; --page-low: #e5d0a9;
-  --theme-action: #a5422c; --theme-action-ink: #fffaf0;
+  --ink: #22303a;
+  --cream: #22303a;
+  --cream-dim: #51636e;
+  --amber: #0f7d8c;
+  --amber-deep: #0f7d8c;
+  --theme-ink: #22303a; --theme-muted: #51636e; --theme-focus: #167d91;
+  --theme-surface: #f2f7f9; --theme-edge: #8fa5b0;
+  --page-top: #eef4f6; --page-mid: #e4edf2; --page-low: #d2e0e8;
+  --theme-action: #12607a; --theme-action-ink: #f4fbfb;
   --pill-border: var(--theme-edge);
   --pill-bg: var(--theme-surface);
   --dock-pad-b: max(14px, env(safe-area-inset-bottom));
@@ -85,13 +85,25 @@ html, body {
 }
 .pill:active { transform: scale(.92); }
 .away { visibility: hidden; }
-#btnInfo { font-family: 'Fraunces', Georgia, serif; font-style: italic; font-weight: 600; background: transparent; border-color: transparent; color: var(--theme-muted); }
+#btnInfo { font-family: 'Fraunces', Georgia, serif; font-style: italic; font-weight: 600; }
 
 @media (max-width: 420px) {
   #hud { padding-left: 12px; padding-right: 12px; }
   #wordmark { flex: 0 0 100%; }
   #corner { gap: 6px; margin-left: auto; }
 }
+
+/* batch finale + sound, shared v2 */
+#finaleDone { position: static; width: 100%; display: flex; flex-direction: column; gap: 6px; align-items: center; }
+#finaleDone[hidden] { display: none; }
+#finaleNote { margin: 0 0 2px; font: italic 14px/1.35 Georgia, serif; color: var(--theme-muted); text-align: center; }
+#btnDone { width: 100%; min-height: 56px; border: none; border-radius: 16px; background: linear-gradient(180deg, #1a7d99, #12607a); color: #f4fbfb; font-size: 17px; font-weight: 700; letter-spacing: .01em; font-family: inherit; display: flex; align-items: center; justify-content: center; gap: 10px; box-shadow: 0 3px 0 #0d4556, 0 10px 24px rgba(0,0,0,.38); cursor: pointer; animation: donepop .5s cubic-bezier(.34,1.56,.64,1) 1; }
+#btnDone:active { transform: translateY(2px); box-shadow: 0 1px 0 #0d4556, 0 6px 16px rgba(0,0,0,.3); }
+#btnAgain, #dockAgain { background: none; border: none; color: var(--theme-muted); opacity: 1; font: italic 14px Georgia, serif; cursor: pointer; padding: 10px 12px; min-height: 44px; }
+#dockAgain { text-decoration: underline; }
+#btnAgain:hover, #dockAgain:hover { color: var(--theme-ink); }
+@keyframes donepop { 0% { transform: scale(.6); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+@media (max-height: 420px) { #finaleDone #finaleNote { display: none; } }
 
 /* soft scrim so the callout never fights the scene */
 #scrim {
@@ -121,11 +133,16 @@ html, body {
   font-family: 'Fraunces', Georgia, serif;
   font-style: italic; font-size: 18px; line-height: 1.3;
   color: var(--theme-ink);
-  padding: 0 8px;
+  padding: 6px 12px;
+  background: color-mix(in srgb, var(--page-low) 92%, transparent);
+  border-radius: 12px;
   opacity: 0; transform: translateY(6px);
   transition: opacity .45s ease, transform .45s ease;
 }
 #callout.show { opacity: 1; transform: none; }
+
+#callout { transition: opacity .45s ease; }
+#callout.muted { opacity: .70; }
 
 #statusRow {
   display: flex; align-items: center; justify-content: space-between;
@@ -198,6 +215,15 @@ html, body {
   font-family: 'Fraunces', Georgia, serif; font-weight: 600;
   font-size: 14px; margin: 10px 0 0; color: var(--theme-muted);
 }
+/* v1.3: About card stays inside the viewport in short landscape (two-column compact, inner scroll as fallback) */
+#sheetCard { max-height: calc(100dvh - 12px); overflow-y: auto; overscroll-behavior: contain; }
+@media (max-height: 420px) {
+  #sheetCard { max-width: none; column-count: 2; column-gap: 14px; padding: 10px 16px calc(8px + env(safe-area-inset-bottom)); }
+  #sheetCard h2 { column-span: all; font-size: 16px; margin: 0 0 4px; }
+  #sheetCard h3 { margin: 4px 0 0; }
+  #sheetCard p { font-size: 14px; line-height: 1.3; margin: 0 0 6px; }
+  #btnCloseSheet { column-span: all; min-height: 44px; }
+}
 #sheetCard p { font-size: 14.5px; line-height: 1.45; margin: 0; color: var(--theme-ink); }
 #sheetCard .refs a { display: flex; align-items: center; min-height: 44px; color: var(--theme-action); font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
 #sheetCard a:focus-visible, #sheet button:focus-visible, .pill:focus-visible { outline: 3px solid var(--theme-focus); outline-offset: 3px; }
@@ -212,10 +238,17 @@ html, body {
 @media (prefers-reduced-motion: reduce) {
   #btnNext, .pill, #callout { transition: none; animation: none !important; }
 }
+
+.cueRing3 { position: fixed; z-index: 6; pointer-events: none; border: 3px solid #d98a1f; border-radius: 50%;
+  box-shadow: 0 0 0 3px rgba(255,250,238,.45), inset 0 0 0 2px rgba(255,250,238,.28);
+  transform: translate(-50%,-50%); scale: 1; animation: cuePulse3 1.2s ease-in-out infinite; }
+@keyframes cuePulse3 { 0%,100% { scale: 1; } 50% { scale: 1.14; } }
+@media (prefers-reduced-motion: reduce) { .cueRing3 { animation: none; } }
+body.nofx .cueRing3 { animation: none; }
 </style>
 </head>
 <body>
-<div id="stage" aria-label="3D playground"></div>
+<div id="stage" aria-label="Two magnets, iron filings and a compass on a table"></div>
 
 <header id="hud">
   <div id="wordmark">The Magnet &amp; the Compass</div>
@@ -223,6 +256,7 @@ html, body {
     <button id="btnBack" class="pill away" aria-label="Back one step">&larr;</button>
     <button id="btnInfo" class="pill" aria-label="About this playground">i</button>
     <button id="btnTheme" type="button">Light</button>
+    <button id="btnSound" class="pill" aria-label="Turn sound off" aria-pressed="true">&#128266;</button>
   </nav>
 </header>
 
@@ -232,14 +266,20 @@ html, body {
   <div id="statusRow">
     <div id="dots" aria-hidden="true"></div>
     <div id="hint"></div>
+    <button id="dockAgain" type="button" hidden>play again</button>
   </div>
   <button id="btnNext" class="away"><span id="nextLabel">Next</span></button>
+  <div id="finaleDone" hidden>
+    <p id="finaleNote">Push, pull, reach. The invisible field answered everything.</p>
+    <button id="btnDone" type="button">All done</button>
+    <button id="btnAgain" type="button">play it again</button>
+  </div>
 </footer>
 
 <div id="sheet" hidden>
   <div id="sheetCard" role="dialog" aria-modal="true" aria-label="About">
     <h2>About this playground</h2>
-    <p>Everything here is play: drag, flip, sprinkle and peek, and the field answers.
+    <p>Everything here is play, and the field answers.
        A compass needle is a tiny magnet, free to turn. Earth is a giant magnet too,
        and that is why the needle finds north. The bar magnet inside the planet is
        only a picture: the real field comes from swirling liquid iron far below.</p>
@@ -53355,7 +53395,7 @@ function radialCanvas(size, stops) {
   return c;
 }
 const shadowTex = new T.CanvasTexture(radialCanvas(128, [[0, 'rgba(0,0,0,.55)'], [1, 'rgba(0,0,0,0)']]));
-const groundTex = new T.CanvasTexture(radialCanvas(256, [[0, 'rgba(243,231,211,.16)'], [.6, 'rgba(243,231,211,.07)'], [1, 'rgba(243,231,211,0)']]));
+const groundTex = new T.CanvasTexture(radialCanvas(256, [[0, 'rgba(238,244,246,.16)'], [.6, 'rgba(238,244,246,.07)'], [1, 'rgba(238,244,246,0)']]));
 
 const labelSprites = [];
 let labelLight = true;
@@ -53365,8 +53405,8 @@ function paintLabel(s) {
   x.font = "600 84px Fraunces, Georgia, serif";
   x.textAlign = 'center'; x.textBaseline = 'middle';
   x.lineWidth = 12; x.lineJoin = 'round';
-  x.strokeStyle = labelLight ? 'rgba(248,237,218,.95)' : 'rgba(16,34,53,.92)';
-  x.fillStyle = labelLight ? '#3d2b15' : '#f9efdc';
+  x.strokeStyle = labelLight ? 'rgba(238,244,246,.95)' : 'rgba(16,34,53,.92)';
+  x.fillStyle = labelLight ? '#22303a' : '#f9efdc';
   x.strokeText(txt, 64, 70); x.fillText(txt, 64, 70);
   tex.needsUpdate = true;
 }
@@ -53416,7 +53456,7 @@ function grainCanvas() {
 }
 const TABLE_R = 3.1;
 const tableDeco = new T.Group();   // scaled in fitWindow so the round edge shows on wide screens
-const slabMat = new T.MeshStandardMaterial({ color: 0xcdbfa6, roughness: .82, map: grainCanvas() });
+const slabMat = new T.MeshStandardMaterial({ color: 0x1d2f3d, roughness: .82, map: grainCanvas() });
 const slab = new T.Mesh(new T.CylinderGeometry(TABLE_R, TABLE_R + 0.05, 0.14, 96), slabMat);
 slab.position.y = -0.074;
 const slabShadowMat = new T.MeshBasicMaterial({ map: new T.CanvasTexture(radialCanvas(256, [[0, 'rgba(0,0,0,.34)'], [.7, 'rgba(0,0,0,.2)'], [1, 'rgba(0,0,0,0)']])), transparent: true, depthWrite: false });
@@ -53566,6 +53606,16 @@ function poseUpdate(m, dt) {
   m.rotation.y += u.angVel * dt;
 }
 
+/* step openers: one question per guided step (Tier A R1) */
+const questions = [
+  'Two magnets, nothing but empty space between them. Can one move the other without touching it?',
+  'Same magnets. What happens if one turns around?',
+  'The push is there even at rest. How far does it reach?',
+  'A tiny magnet on a pin, free to turn. What does it do as your magnet passes?',
+  'The same faint push, everywhere. What is big enough to reach every needle?',
+  'Yours now. What can you make them do?',
+];
+
 /* the duel: A free, B the learner's magnet. Shared by steps 1, 2 and play. */
 const duel = {
   snapped: false,
@@ -53621,7 +53671,7 @@ const duel = {
 const MAX_F = 800;
 const filingGeo = new T.CylinderGeometry(0.0085, 0.0085, 0.075, 5);
 filingGeo.rotateZ(Math.PI / 2);   // length along X
-const filingMat = new T.MeshStandardMaterial({ color: 0xcfc4b2, roughness: .55 });
+const filingMat = new T.MeshStandardMaterial({ color: 0xeef3f0, roughness: .55 });
 const filingMesh = new T.InstancedMesh(filingGeo, filingMat, MAX_F);
 filingMesh.count = 0;
 tableGroup.add(filingMesh);
@@ -53930,12 +53980,15 @@ function setCallout(text) {
   setTimeout(() => { calloutEl.textContent = text; calloutEl.classList.add('show'); }, REDUCED ? 0 : 180);
 }
 /* the hint yields: once Next is enabled the bottom row shows no instruction */
-function setHint(t) { hintEl.textContent = btnNext.classList.contains('away') ? (t || '') : ''; }
+function setHint(t) { hintEl.textContent = ''; }
 function renderDots() {
   dotsEl.innerHTML = STEPS.map((_, j) =>
     `<i class="${j < stepIx ? 'done' : j === stepIx ? 'now' : ''}"></i>`).join('');
 }
+let gateWas = false;
 function setGate(ok) {
+  if (ok && !gateWas) Sfx.chime();
+  gateWas = ok;
   btnNext.classList.toggle('away', !ok);
   btnNext.classList.toggle('ready', ok);
   if (ok) hintEl.textContent = '';
@@ -53988,7 +54041,7 @@ const attract = {
     magA.userData.vel.set(0, 0, 0); magB.userData.vel.set(0, 0, 0);
     fieldSources = [magA, magB];
     flyTo(VIEWS.pair);
-    setCallout('Two magnets, nothing but empty space between them. Can one move the other without touching it?');
+    setCallout(questions[0]);
     setHint('Which end do you bring in first?');
     if (SEED) { // decisive frame: snapped pair
       magA.position.set(-0.42, REST_Y, 0); magB.position.set(0.48, REST_Y, 0);
@@ -54028,10 +54081,10 @@ const repel = {
     magA.position.set(-0.55, REST_Y, 0); magA.rotation.y = 0; magA.userData.targetAngle = 0;
     magB.position.set(0.45, REST_Y, 0.32); magB.rotation.y = 0; magB.userData.targetAngle = 0;
     magA.userData.vel.set(0, 0, 0); magB.userData.vel.set(0, 0, 0);
-    this.flipped = false; this.repelled = false;
+    this.flipped = false; this.repelled = false; this.flipFrozen = false; this.flipArmed = false; this.flipSettled = false;
     showLabels(magA, false); showLabels(magB, false);
     flyTo(VIEWS.pair);
-    setCallout('Same magnets. What happens if one turns around?');
+    setCallout(questions[1]);
     setHint('Same ends or opposite ends this time?');
     if (SEED) {
       magB.rotation.y = magB.userData.targetAngle = Math.PI;
@@ -54058,18 +54111,20 @@ const repel = {
     const d0 = this.downAt;
     if (d0 && Math.hypot(e.clientX - d0[0], e.clientY - d0[1]) < 9 && performance.now() - d0[2] < 350
         && overMagnet(e, magB)) {
-      magB.userData.targetAngle += Math.PI;      // flip
+      this.flipFrozen = true;
+      setTimeout(() => { if (stepIx !== 1) { this.flipFrozen = false; return; } magB.userData.targetAngle += Math.PI; this.flipArmed = true; this.flipFrozen = false; }, REDUCED ? 150 : 550);   // flip
       try { navigator.vibrate && navigator.vibrate(8); } catch (_) {}
-      if (!this.flipped) {
-        this.flipped = true;
-        setHint('Which end leads this time?');
-        setCallout('Turned around. Pull or push this time?');
-      }
+      if (!this.flipped) { this.flipped = true; this.flipArmed = false; this.flipSettled = false; }
     }
     this.downAt = null;
   },
   update(dt) {
     duel.onSnap = () => { if (this.repelled) return; setHint('Stuck together. What if it flips around?'); };
+    if (this.flipped && !this.flipSettled && this.flipArmed && !this.repelled &&
+        Math.abs(wrapPi(magB.userData.targetAngle - magB.rotation.y)) < 0.06) {
+      this.flipSettled = true;
+      setCallout('Turned around. Pull or push this time?');
+    }
     duel.onRepel = () => {
       if (this.repelled || !this.flipped) return;
       this.repelled = true;
@@ -54078,7 +54133,7 @@ const repel = {
       setHint('');
       setGate(true);
     };
-    duel.update(dt);
+    if (!this.flipFrozen) duel.update(dt);
     poseUpdate(magA, dt); poseUpdate(magB, dt);
   }
 };
@@ -54092,9 +54147,9 @@ const filingsStep = {
     magA.userData.vel.set(0, 0, 0);
     fieldSources = [magA];
     rebuildTableLines(); tableLines.userData.mat.opacity = 0;
-    this.revealed = false;
+    this.revealed = false; this.textShown = false;
     flyTo(VIEWS.table);
-    setCallout('The push is there even at rest. How far does it reach?');
+    setCallout(questions[2]);
     setHint('What would iron filings draw around it?');
     if (SEED) {
       for (let i = 0; i < 110; i++) {
@@ -54116,15 +54171,15 @@ const filingsStep = {
   up() { this.last = null; },
   update(dt, now) {
     updateFilings(dt, now);
-    if (!this.revealed && filings.length >= 60) {
-      this.revealed = true;
-      setCallout('Filings trace the magnet\'s field, its reach through space.');
-      setHint('');
-      setGate(true);
-    }
+    if (!this.revealed && filings.length >= 60) { this.revealed = true; }
     if (this.revealed) {
       const m = tableLines.userData.mat;
       m.opacity += ((.5) - m.opacity) * Math.min(1, (REDUCED ? 10 : 1.6) * dt);
+      if (!this.textShown && m.opacity >= 0.45) {
+        this.textShown = true;
+        setCallout('Filings trace the magnet\'s field, its reach through space.');
+        setGate(true);
+      }
     }
   }
 };
@@ -54138,10 +54193,10 @@ const needleStep = {
     compass.userData.ang = Math.PI / 2; compass.userData.angVel = 0;
     magB.position.set(0.70, REST_Y, 0.20); magB.rotation.y = 0; magB.userData.targetAngle = 0;
     magB.userData.vel.set(0, 0, 0);
-    this.maxDeflect = 0; this.felt = false; this.gone = false; magB.userData.touched = false;
+    this.maxDeflect = 0; this.minPass = Infinity; this.felt = false; this.gone = false; magB.userData.touched = false;
     showLabels(magA, false); showLabels(magB, false);
     flyTo(VIEWS.pair);
-    setCallout('A tiny magnet on a pin, free to turn. What does it do as your magnet passes?');
+    setCallout(questions[3]);
     setHint('Which way will it swing?');
     if (SEED) {
       magB.position.set(0.55, REST_Y, -0.45); magB.rotation.y = magB.userData.targetAngle = 2.2;
@@ -54162,14 +54217,15 @@ const needleStep = {
     needleToward(compass, _v3.x, _v3.z, dt);
     const deflect = Math.abs(wrapPi(compass.userData.ang - Math.PI / 2));
     this.maxDeflect = Math.max(this.maxDeflect, deflect);
-    if (!this.felt && magB.userData.touched && this.maxDeflect > 0.9) {
+    const cDist = Math.hypot(magB.position.x - compass.position.x, magB.position.z - compass.position.z);
+    this.minPass = Math.min(this.minPass, cDist);
+    if (!this.felt && magB.userData.touched && this.maxDeflect > 0.9 && this.minPass < 0.45) {
       this.felt = true;
       setCallout('The needle is a magnet too, so it swings toward yours.');
       setHint('Does the push reach across the table?');
       setGate(true);     // first approach completes the beat; moving away is a flourish
     }
-    if (this.felt && !this.gone &&
-        Math.hypot(magB.position.x - compass.position.x, magB.position.z - compass.position.z) > 0.85) {
+    if (this.felt && !this.gone && cDist > 0.85) {
       this.gone = true;
       setCallout('Far away, the needle still drifts. Something faint pushes it.');
       setHint('');
@@ -54187,7 +54243,7 @@ const earthStep = {
     this.xraySeen = false;
     placeSurfCompass(new T.Vector3(0.3, 0.55, 0.78)); // first spot, free
     flyTo(VIEWS.earth, 1.2);
-    setCallout('The same faint push, everywhere. What is big enough to reach every needle?');
+    setCallout(questions[4]);
     setHint('What could be that big?');
     if (SEED) {
       setXray(true); this.xraySeen = true;
@@ -54199,9 +54255,8 @@ const earthStep = {
   },
   peek() {
     this.xraySeen = true;
+    this.peekPending = true;
     showLabels(innerMagnet, true);
-    setCallout('Its south end sits up north. That pulls your needle.');
-    setGate(true);
   },
   down(e) {
     this.downAt = [e.clientX, e.clientY, performance.now()];
@@ -54229,10 +54284,10 @@ const earthStep = {
     const d0 = this.downAt;
     if (d0 && Math.hypot(e.clientX - d0[0], e.clientY - d0[1]) < 8 && performance.now() - d0[2] < 350) {
       if (raycastSphere(e, 1.06, _v4)) {
-        setXray(!xray);
-        showLabels(innerMagnet, xray);
+        const opening = !xray;
+        setTimeout(() => { setXray(!xray); showLabels(innerMagnet, xray); }, REDUCED ? 150 : 550);
         try { navigator.vibrate && navigator.vibrate(8); } catch (_) {}
-        if (!this.xraySeen && xray) this.peek();
+        if (!this.xraySeen && opening) this.peek();
       }
     }
     this.dragCompass = this.dragSpin = false;
@@ -54240,6 +54295,11 @@ const earthStep = {
   },
   update(dt) {
     xrayK += ((xray ? 1 : 0) - xrayK) * Math.min(1, (REDUCED ? 10 : 4) * dt);
+    if (this.peekPending && xrayK > 0.6) {
+      this.peekPending = false;
+      setCallout('Its south end sits up north. That pulls your needle.');
+      setGate(true);
+    }
     earth.material.transparent = true;
     earth.material.opacity = 1 - xrayK * 0.68;
     earth.material.depthWrite = xrayK < 0.5;
@@ -54265,7 +54325,7 @@ const play = {
   enter() {
     tableGroup.visible = true; earthGroup.visible = false;
     magA.userData.locked = false;
-    magB.userData.touched = true;   // free play: everything awake
+    magB.userData.touched = false;  // v1.4: free play wakes at the first real drag, so the first snap is earned
     magA.visible = magB.visible = compass.visible = true;
     duel.reset();
     magA.position.set(-0.66, REST_Y, -0.15); magA.rotation.y = 0.3; magA.userData.targetAngle = 0.3;
@@ -54277,8 +54337,8 @@ const play = {
     this.linesOn = false;
     tableLines.userData.mat.opacity = 0;
     flyTo(VIEWS.wide);
-    setCallout('Yours now. What can you make them do?');
-    setHint('Everything is awake now');
+    setCallout(questions[5]);
+    setHint('Everything wakes at your first touch');
     if (SEED) {
       for (let i = 0; i < 80; i++) {
         const a = Math.random() * Math.PI * 2, r = 0.3 + Math.pow(Math.random(), 1.3) * 1.4;
@@ -54311,12 +54371,12 @@ const play = {
     this.hit = null; this.last = null; this.downAt = null;
   },
   update(dt, now) {
-    duel.onSnap = null; duel.onRepel = null;
+    duel.onSnap = duel.onRepel = () => startFinale();
     duel.update(dt);
     poseUpdate(magA, dt); poseUpdate(magB, dt);
     updateFilings(dt, now);
     if (!this.linesOn && filings.length >= 60) {
-      this.linesOn = true; rebuildTableLines();
+      this.linesOn = true; rebuildTableLines(); startFinale();
     }
     if (this.linesOn) {
       const m = tableLines.userData.mat;
@@ -54337,6 +54397,7 @@ const STEPS = [attract, repel, filingsStep, needleStep, earthStep, play];
 let stepIx = 0;
 
 function goto(i) {
+  if (typeof finEl !== 'undefined' && finEl) { finOn = false; finEl.hidden = true; document.getElementById('dockAgain').hidden = true; }
   const prev = STEPS[stepIx];
   if (prev && prev.exit) prev.exit();
   stepIx = i;
@@ -54345,6 +54406,7 @@ function goto(i) {
   nextLabel.textContent = i === STEPS.length - 1 ? 'Play again' : 'Next';
   setCallout(''); setHint('');
   setGate(!!gateDone[i] || !!STEPS[i].startsDone);
+  if (i === STEPS.length - 1) btnNext.classList.add('away');
   STEPS[i].enter();
   for (const m of [magA, magB]) {
     const u = m.userData;
@@ -54364,6 +54426,7 @@ function resetAll() {
 }
 btnNext.addEventListener('click', () => {
   if (btnNext.classList.contains('away')) return;
+  Sfx.click();
   try { navigator.vibrate && navigator.vibrate(10); } catch (_) {}
   gateDone[stepIx] = true;
   if (stepIx === STEPS.length - 1) resetAll(); else goto(stepIx + 1);
@@ -54373,6 +54436,7 @@ const sheet = document.getElementById('sheet');
 document.getElementById('btnInfo').addEventListener('click', () => { sheet.hidden = false; });
 document.getElementById('btnCloseSheet').addEventListener('click', () => { sheet.hidden = true; });
 sheet.addEventListener('click', e => { if (e.target === sheet) sheet.hidden = true; });
+addEventListener('keydown', e => { if (e.key === 'Escape' && !sheet.hidden) sheet.hidden = true; });
 addEventListener('keydown', e => { if (e.key === 'Escape') sheet.hidden = true; });
 /* About dialog: focus moves in, Tab stays inside, focus returns to the Info button */
 {
@@ -54404,6 +54468,62 @@ addEventListener('keydown', e => { if (e.key === 'Escape') sheet.hidden = true; 
   el.addEventListener('pointerup', e => { const s = STEPS[stepIx]; s.up && s.up(e); });
   el.addEventListener('pointercancel', e => { const s = STEPS[stepIx]; s.up && s.up(e); });
 }
+
+/* ---------- arrow keys: ArrowRight mirrors the current gate affordance, else Next; ArrowLeft = Back ---------- */
+let keyDrive = false;
+function keyDrag(points, ms) {
+  const s = STEPS[stepIx], dur = ms || (REDUCED ? 250 : 900);
+  if (s.down) s.down(points[0]);
+  const t0 = performance.now();
+  (function fr() {
+    const k = Math.min(1, (performance.now() - t0) / dur);
+    const p = points[Math.min(points.length - 1, Math.round(k * (points.length - 1)))];
+    if (s.move) s.move(p);
+    if (k < 1) requestAnimationFrame(fr);
+    else { if (s.up) s.up(p); keyDrive = false; }
+  })();
+}
+function keyTap(x, y) {
+  const s = STEPS[stepIx], ev = { clientX: x, clientY: y };
+  if (s.down) s.down(ev);
+  setTimeout(() => { if (s.up) s.up(ev); keyDrive = false; }, REDUCED ? 40 : 80);
+}
+function keyRight() {
+  if (keyDrive) return;
+  if (!btnNext.classList.contains('away')) { btnNext.click(); return; }
+  const scr3 = (o, y) => { const p = window.__dbg.toScreen(o.position.x, y === undefined ? o.position.y : y, o.position.z); return { clientX: p[0], clientY: p[1] }; };
+  const lerp = (p, q, k) => ({ clientX: p.clientX + (q.clientX - p.clientX) * k, clientY: p.clientY + (q.clientY - p.clientY) * k });
+  const path = (p, q, n) => { const r = []; for (let i = 0; i <= n; i++) r.push(lerp(p, q, i / n)); return r; };
+  const approach = (target, R, n) => {
+    const dx = magB.position.x - target.position.x, dz = magB.position.z - target.position.z;
+    const L = Math.hypot(dx, dz) || 1;
+    const p = window.__dbg.toScreen(target.position.x + dx / L * R, magB.position.y, target.position.z + dz / L * R);
+    return path(scr3(magB), { clientX: p[0], clientY: p[1] }, n || 14);
+  };
+  keyDrive = true;
+  if (stepIx === 0) keyDrag(path(scr3(magB), scr3(magA), 14));
+  else if (stepIx === 1) {
+    if (STEPS[1].flipped) keyDrag(approach(magA, 0.38));
+    else {
+      let tries = 0;
+      (function attempt() {
+        const b = scr3(magB), s1 = STEPS[stepIx], ev = { clientX: b.clientX, clientY: b.clientY };
+        if (s1.down) s1.down(ev);
+        setTimeout(() => { if (s1.up) s1.up(ev); }, REDUCED ? 40 : 80);
+        setTimeout(() => { if (!STEPS[1].flipped && stepIx === 1 && ++tries < 4) attempt(); else keyDrive = false; }, 240);
+      })();
+    }
+  }
+  else if (stepIx === 2) { const a = scr3(magA); let pts = []; for (let r = -2; r <= 2; r++) { const y = a.clientY + r * 40; pts = pts.concat(path({ clientX: a.clientX - 110, clientY: y }, { clientX: a.clientX + 110, clientY: y }, 11)); } keyDrag(pts, REDUCED ? 400 : 1400); }
+  else if (stepIx === 3) keyDrag(path(scr3(magB), scr3(compass, 0), 12));
+  else if (stepIx === 4) { const g = window.__dbg.toScreen(0, 0, 0); keyTap(g[0], g[1]); }
+  else keyDrive = false;
+}
+addEventListener('keydown', e => {
+  if (!sheet.hidden) return;
+  if (e.key === 'ArrowRight') { e.preventDefault(); keyRight(); return; }
+  if (e.key === 'ArrowLeft') { e.preventDefault(); if (stepIx > 0) btnBack.click(); return; }
+});
 
 /* ---------- main loop ---------- */
 let last = performance.now();
@@ -54460,6 +54580,37 @@ function fitWindow() {
 addEventListener('resize', fitWindow);
 new ResizeObserver(fitWindow).observe(document.getElementById('dock'));
 
+/* ---- batch finale + sound, shared v2: WebAudio cues armed on first tap, mute pill, end motion beat, completion card ---- */
+const Sfx = (() => { let ctx = null, on = false, muted = false;
+  function arm() { if (!on) { try { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); if (ctx && ctx.state === 'suspended') ctx.resume(); on = !!ctx; } catch (e) { on = false; } } }
+  function tone(f, t0, dur, g, type) { if (!on || !ctx || muted) return; try { const o = ctx.createOscillator(), gn = ctx.createGain(), s = ctx.currentTime + t0; o.type = type || 'sine'; o.frequency.value = f; gn.gain.setValueAtTime(0, s); gn.gain.linearRampToValueAtTime(g, s + .012); gn.gain.exponentialRampToValueAtTime(.0001, s + dur); o.connect(gn); gn.connect(ctx.destination); o.start(s); o.stop(s + dur + .05); } catch (e) {} }
+  return { arm, isOn: () => on, isMuted: () => muted, toggleMute: () => { muted = !muted; return muted; },
+    click() { tone(1250, 0, .06, .07, 'triangle'); },
+    chime() { tone(660, 0, .18, .08, 'triangle'); tone(880, .14, .26, .07, 'triangle'); },
+    tone };
+})();
+addEventListener('pointerdown', () => Sfx.arm(), { capture: true });
+const finEl = document.getElementById('finaleDone'), dockAgain = document.getElementById('dockAgain');
+let finOn = false, finAt = 0;
+const btnSound = document.getElementById('btnSound');
+if (btnSound) btnSound.addEventListener('click', () => { Sfx.arm(); const m = Sfx.toggleMute();
+  btnSound.setAttribute('aria-pressed', String(!m)); btnSound.setAttribute('aria-label', m ? 'Turn sound on' : 'Turn sound off');
+  btnSound.innerHTML = m ? '&#128263;' : '&#128266;'; if (!m) Sfx.chime(); });
+function startFinale() {
+  if (finOn) return; finOn = true; finAt = performance.now();
+  Sfx.chime(); setTimeout(() => Sfx.chime(), 650);
+  btnNext.classList.add('away');
+  magA.userData.pulse = 1; magB.userData.pulse = 1;
+  if (REDUCED) { showFinaleCard(); return; }
+  setTimeout(showFinaleCard, 1400);
+}
+function showFinaleCard() { finEl.hidden = false; Sfx.chime(); }
+document.getElementById('btnDone').addEventListener('click', () => { if (finEl.hidden) return; finEl.hidden = true;
+  setCallout('Push and pull, near and far. You felt the invisible field at work.');
+  dockAgain.hidden = false; Sfx.click(); });
+document.getElementById('btnAgain').addEventListener('click', () => { if (finEl.hidden) return; finEl.hidden = true; finOn = false; resetAll(); });
+dockAgain.addEventListener('click', () => { if (dockAgain.hidden) return; dockAgain.hidden = true; finOn = false; resetAll(); });
+
 /* ---------- theme: one Light/Dark control, scene adapter ---------- */
 LearningTheme.bind('#btnTheme');
 LearningTheme.bindScene({
@@ -54468,22 +54619,22 @@ LearningTheme.bindScene({
   update(st) {
     const L = st.mode === 'light';
     labelLight = L; labelSprites.forEach(paintLabel);
-    motes.material.color.set(L ? '#8a5a1c' : '#fdeccb'); motes.material.opacity = L ? .5 : .55;
-    slabMat.color.set(L ? '#cdbfa6' : '#4a4038');
-    rimMat.color.set(L ? '#f6ead2' : '#f0cf94'); rimMat.opacity = L ? .7 : .6;
+    motes.material.color.set(L ? '#4a7d8c' : '#fdeccb'); motes.material.opacity = L ? .5 : .55;
+    slabMat.color.set(L ? '#1d2f3d' : '#4a4038');
+    rimMat.color.set(L ? '#33505f' : '#f0cf94'); rimMat.opacity = L ? .7 : .6;
     ground.material.blending = L ? T.NormalBlending : T.AdditiveBlending;
     ground.material.color.set(L ? '#ffffff' : '#ffd9a0'); ground.material.opacity = L ? 1 : 1;
     ground.material.needsUpdate = true;
-    inlayMat.color.set(L ? '#7a6848' : '#d9b97f'); tickMat.color.set(L ? '#7a6848' : '#d9b97f');
+    inlayMat.color.set(L ? '#9fc0cc' : '#d9b97f'); tickMat.color.set(L ? '#9fc0cc' : '#d9b97f');
     slabShadowMat.opacity = L ? .55 : .8;
-    filingMat.color.set(L ? '#2c3640' : '#e9dfc9');
-    tableLines.userData.mat.color.set(L ? '#8a4f10' : '#f0b957');
-    earthLineMat.color.set(L ? '#8a4f10' : '#f0b957');
+    filingMat.color.set(L ? '#eef3f0' : '#e9dfc9');
+    tableLines.userData.mat.color.set(L ? '#39c2d4' : '#f0b957');
+    earthLineMat.color.set(L ? '#39c2d4' : '#f0b957');
     earthLineMat.blending = L ? T.NormalBlending : T.AdditiveBlending;
     earthLineMat.opacity = L ? .55 : .26;
     earthLineMat.needsUpdate = true;
-    atmoMat.uniforms.c.value.set(L ? '#c58a24' : '#f0b957');
-    surfGlow.color.set(L ? '#c58a24' : '#f0b957');
+    atmoMat.uniforms.c.value.set(L ? '#2fb7c9' : '#f0b957');
+    surfGlow.color.set(L ? '#2fb7c9' : '#f0b957');
     surfGlow.opacity = L ? .3 : .22;
   }
 });
@@ -54496,7 +54647,59 @@ LearningTheme.bindScene({
   const s = parseInt(params.get('step') || '0', 10);
   if (SEED) gateDone = [1, 1, 1, 1, 1, 1].map(Boolean);
   goto(Math.max(0, Math.min(STEPS.length - 1, s)));
-  window.__dbg = { magA, magB, compass, scene, camera, STEPS, surfCompass,
+  
+/* ---------- three-beat cue: premise alone -> cue after dwell -> stop on first interaction ---------- */
+window.__cue = { on: false, fade: 0 };
+{
+  const cueRing = document.createElement('div');
+  cueRing.className = 'cueRing3'; cueRing.hidden = true; document.body.appendChild(cueRing);
+  const CUE_DWELL = REDUCED ? 900 : 1500, CUE_FADE = REDUCED ? 400 : 600;
+  /* gate fix: the wait scales with the sentence, so a slow reader is not beaten by the ring */
+  const cueDelay = (q) => REDUCED ? 1800 : Math.min(4600, Math.max(2200, 1000 + (q || '').length * 1000 / 26));
+  let cueOnAt = Infinity, prevCueText = '', stoppedText = null, prevStep = -1, latchedR = 0, latchDX = 0, latchDY = 0;
+  new MutationObserver(() => { prevCueText = calloutEl.textContent; stoppedText = null; cueOnAt = performance.now() + cueDelay(calloutEl.textContent); window.__cue.on = false; window.__cue.fade = 0; cueRing.hidden = true; }).observe(calloutEl, { childList: true, characterData: true, subtree: true });
+  const cueShowing = () => window.__cue.on || !cueRing.hidden;
+  function stopCue() { if (!cueShowing()) return; cueOnAt = Infinity; stoppedText = calloutEl.textContent; cueRing.hidden = true; window.__cue.on = false; window.__cue.fade = 0; }
+  stage.addEventListener('pointerdown', stopCue, true);
+  addEventListener('keydown', e => { if (e.key.indexOf('Arrow') === 0) stopCue(); }, true);
+  function cueTick() {
+    requestAnimationFrame(cueTick);
+    const ct = calloutEl.textContent;
+    if (ct !== prevCueText) { prevCueText = ct; cueOnAt = performance.now() + cueDelay(calloutEl.textContent); }
+    if (stepIx !== prevStep) { prevStep = stepIx; stoppedText = null; cueOnAt = performance.now() + cueDelay(calloutEl.textContent); }
+    const past = performance.now() >= cueOnAt;
+    const gateOk = !btnNext.classList.contains('away');
+    let need = false, pos = null;
+    const scr = o => { const p = window.__dbg.toScreen(o.position.x, o.position.y, o.position.z); return { x: p[0], y: p[1] }; };
+    if (stepIx === 0 || stepIx === 1 || stepIx === 3) { need = !gateOk && stoppedText !== ct; pos = scr(magB); }
+    else if (stepIx === 2) { need = !gateOk && stoppedText !== ct; pos = scr(magA); }
+    else if (stepIx === 4) { need = !gateOk && stoppedText !== ct; const p = window.__dbg.toScreen(0, 0, 0); pos = { x: p[0], y: p[1] }; }
+    need = need && ct.trim().length > 0;
+    const rad = (Math.min(120, innerWidth * 0.4) - 6) / 2.28;
+    window.__cue.on = need && past;
+    calloutEl.classList.toggle('muted', window.__cue.on);
+    window.__cue.fade = window.__cue.on ? Math.min(1, (performance.now() - cueOnAt) / CUE_FADE) : 0;
+    if (!window.__cue.on || !pos || !isFinite(pos.x) || !isFinite(pos.y)) { cueRing.hidden = true; return; }
+    if (cueRing.hidden) {
+      latchedR = Math.min(rad, (pos.x - 20) / 1.14, (innerWidth - 20 - pos.x) / 1.14, (pos.y - 20) / 1.14, (innerHeight - 20 - pos.y) / 1.14);
+      if (latchedR < 26) {
+        latchedR = 26;
+        latchDX = Math.max(20 + 26 * 1.14, Math.min(innerWidth - 20 - 26 * 1.14, pos.x)) - pos.x;
+        latchDY = Math.max(20 + 26 * 1.14, Math.min(innerHeight - 20 - 26 * 1.14, pos.y)) - pos.y;
+      } else { latchDX = 0; latchDY = 0; }
+    }
+    const rr = latchedR;
+    pos = { x: pos.x + latchDX, y: pos.y + latchDY };
+    pos = { x: Math.max(20 + rr * 1.14, Math.min(innerWidth - 20 - rr * 1.14, pos.x)), y: Math.max(20 + rr * 1.14, Math.min(innerHeight - 20 - rr * 1.14, pos.y)) };
+    cueRing.hidden = false;
+    cueRing.style.opacity = window.__cue.fade;
+    cueRing.style.left = pos.x + 'px'; cueRing.style.top = pos.y + 'px';
+    cueRing.style.width = (rr * 2) + 'px'; cueRing.style.height = (rr * 2) + 'px';
+  }
+  requestAnimationFrame(cueTick);
+}
+
+window.__dbg = { magA, magB, compass, scene, camera, STEPS, surfCompass, goto: i => goto(i), get gates() { return [...gateDone]; }, sfx: () => Sfx.isOn(), muted: () => Sfx.isMuted(), finale: () => !finEl.hidden,
     get ix() { return stepIx; },
     get nextDisabled() { return btnNext.classList.contains('away'); },
     toScreen(wx, wy, wz) {

@@ -4,6 +4,8 @@ Fleet rule: **edit in the category repo first; repo `main` always equals live.**
 
 Typography rule (fleet-wide): **uppercase is for labels, never for a sentence.** All-caps is only for a word or two that reads as a mark (a badge, a brand, a silkscreen part name, an axis or diagram label, a one- or two-word control). Never for a question, an instruction, a caption, a step title or a lesson title, whether the caps come from `text-transform`, a literal all-caps string, or `.toUpperCase()` on authored text. Fix the mechanism, not the wording. Full text and the measured example: `science-concepts/KIDS-APP-STANDARDS.md` § Typography.
 
+Cue rule (fleet-wide): **the cue's wait scales with the sentence, and the copy recedes to .70 while the ring is up.** Never a flat dwell; never below .70, which is where body text still clears AA in both themes; never hide the sentence. A cue that marks an answer belongs on the question phase; a cue that marks a tap target keeps its place and gets the wait plus the fade. Old pattern to grep: `CUE_DWELL`, `+ CUE_DWELL`, `performance.now() + (RM2 ? 900 : 1500)`. Full text: `science-concepts/KIDS-APP-STANDARDS.md` § Cue timing and the question sentence.
+
 
 1. Edit files in the app's folder here. Commit and push.
 2. Deploy the folder to the app's existing host project (binding table below). Never create a new project or change the URL.

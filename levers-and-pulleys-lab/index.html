@@ -131,6 +131,9 @@ html, body {
 }
 #callout.show { opacity: 1; transform: none; }
 
+#callout { transition: opacity .45s ease; }
+#callout.muted { opacity: .70; }
+
 #statusRow {
   display: flex; align-items: center; justify-content: space-between;
   min-height: 36px; padding: 0 4px; gap: 10px;
@@ -4412,10 +4415,12 @@ three/build/three.module.js:
 */
 </script>
 <script>
-(()=>{const rings=[];const RM2=matchMedia('(prefers-reduced-motion: reduce)').matches||/(\?|&)nofx=1(&|$)/.test(location.search);let cueOnAt=Infinity,prevCallout='';for(let k=0;k<8;k++){const d=document.createElement('div');d.className='cueRing';d.hidden=true;document.body.appendChild(d);rings.push(d)}
+(()=>{const rings=[];const RM2=matchMedia('(prefers-reduced-motion: reduce)').matches||/(\?|&)nofx=1(&|$)/.test(location.search);let cueOnAt=Infinity,prevCallout='';
+/* gate fix: the wait scales with the sentence, so a slow reader is not beaten by the ring */
+const cueDelay=t=>RM2?1800:Math.min(4600,Math.max(2200,1000+t.length*1000/26));for(let k=0;k<8;k++){const d=document.createElement('div');d.className='cueRing';d.hidden=true;document.body.appendChild(d);rings.push(d)}
 function corners(o,only){const pts=[];o.traverse(m=>{if(m.isMesh&&m.geometry&&(!only||m===only)){if(!m.geometry.boundingBox)m.geometry.computeBoundingBox();const bb=m.geometry.boundingBox,e=m.matrixWorld.elements;
 for(const cx of [bb.min.x,bb.max.x])for(const cy of [bb.min.y,bb.max.y])for(const cz of [bb.min.z,bb.max.z])pts.push([e[0]*cx+e[4]*cy+e[8]*cz+e[12],e[1]*cx+e[5]*cy+e[9]*cz+e[13],e[2]*cx+e[6]*cy+e[10]*cz+e[14]])}});return pts}
-function tick(){requestAnimationFrame(tick);const b=window.__bridge;const c=window.__cue;const ct=(document.getElementById('callout')||{}).textContent||'';if(ct!==prevCallout){prevCallout=ct;cueOnAt=c?performance.now()+(RM2?900:1500):Infinity}else if(!c)cueOnAt=Infinity;const cOn=performance.now()>=cueOnAt;window.__cueOn=cOn;const cFade=Math.min(1,Math.max(0,(performance.now()-cueOnAt)/600));const list=Array.isArray(c)?c:(c?[c]:[]);
+function tick(){requestAnimationFrame(tick);const b=window.__bridge;const c=window.__cue;const ct=(document.getElementById('callout')||{}).textContent||'';if(ct!==prevCallout){prevCallout=ct;cueOnAt=c?performance.now()+cueDelay(ct):Infinity}else if(!c)cueOnAt=Infinity;const cOn=performance.now()>=cueOnAt;window.__cueOn=cOn;{const cEl=document.getElementById('callout');if(cEl)cEl.classList.toggle('muted',cOn);}const cFade=Math.min(1,Math.max(0,(performance.now()-cueOnAt)/600));const list=Array.isArray(c)?c:(c?[c]:[]);
 const info=[];
 for(let k=0;k<list.length;k++){const o=list[k];if(!b||!o||!o.traverse||o.visible===false)continue;
 let cx,cy,r;
