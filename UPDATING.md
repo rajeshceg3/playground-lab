@@ -49,3 +49,10 @@ Deploy note (2026-12-11, Netlify): **a zip whose only entry is index.html collap
 The deploy lists one file at path "/", the root returns 200 with `content-type: text/plain`, and `/index.html` is 404, so a browser prints the program instead of rendering the page. The bytes are correct and the `<title>` string is present, so a byte check and a title check both pass on a page that does not exist.
 Two working shapes: include any second file in the zip (a `_headers` file is the cheapest), or ship `_headers` with `/* Content-Type: text/html; charset=utf-8`. Both make Netlify store the document as `/index.html` and serve it as `text/html`.
 A deploy is not verified until a browser has painted it at the size a child holds. A 200 on the root, matching bytes and a title string in the file are none of them a page.
+
+Deploy note (2026-12-11, Cloudflare Pages): **a 200 is not a file.**
+The host answers any path it does not have with the document, so a missing module returns 200 with the app's own HTML in it, and a byte count is the only thing that distinguishes a served file from a served fallback.
+What that cost: a repo file copied from a 200 was `index.html`, 3,061 bytes, sitting at the path `vendor/three.module.js` was imported from. Deploying that folder would have shipped a blank page to a child, and every check we own would have called it green - the bytes matched the live site, because live was serving the fallback too.
+
+Three variants of one failure, all met on the same day: a fetch that succeeds is not a file; a frame that is identical is not a fault; a scan that returns clean is not a pass.
+
