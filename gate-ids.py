@@ -47,20 +47,60 @@ def check(app):
         return None
     base = url.rstrip('/')
     html = get(base + '/') or get(base + '/index.html')
-    js = get(base + '/main.js')
-    css = get(base + '/styles.css')
-    def looks_like_js(t):
-        return bool(t) and '<!doctype html' not in t[:200].lower() and '<html' not in t[:400].lower()
-    def looks_like_css(t):
-        return bool(t) and '<!doctype html' not in t[:200].lower() and '{' in t
-    if not html or not looks_like_js(js) or not looks_like_css(css):
-        return {'id': app.get('id'), 'url': url, 'skipped': 'no main.js/styles.css served'}
-    extra = ''
-    for f in ('learning.js', 'model.js'):
-        t = get(base + '/' + f)
-        if t:
-            extra += t
-    js = js + extra
+    if not html:
+        return {'id': app.get('id'), 'url': url, 'skipped': 'index.html unreachable'}
+    js_srcs = re.findall(r'''<script[^>]+src\s*=\s*["']([^"']+)["']''', html)
+    css_srcs = re.findall(r'''<link[^>]+rel\s*=\s*["']stylesheet["'][^>]*href\s*=\s*["']([^"']+)["']''', html)
+    files = []
+    for u in ['main.js', 'learning.js', 'model.js', 'app.js'] + js_srcs:
+        u = (u or '').strip()
+        if not u or u.startswith('http') or u in files:
+            continue
+        files.append(u)
+    js = ''
+    used = []
+    queue = list(files)
+    seen = set()
+    depth = 0
+    while queue and depth < 3:
+        nxt = []
+        for u in queue:
+            u = (u or '').strip().lstrip('/')
+            if not u or u in seen or u.startswith('http'):
+                continue
+            seen.add(u)
+            t = get(base + '/' + u)
+            if not t or t[:200].lower().startswith('<!doctype'):
+                continue
+            js += t
+            used.append(u)
+            d = u.rsplit('/', 1)[0] if '/' in u else ''
+            for imp in re.findall(r'''(?:from|import)\s*\(?\s*["'](\.[^"']+)["']''', t):
+                rel = imp[2:] if imp.startswith('./') else imp.lstrip('/')
+                nxt.append((d + '/' + rel) if d else rel)
+        queue = nxt
+        depth += 1
+    inline_js = ''.join(re.findall(r'''<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>''', html, re.S))
+    if inline_js.strip():
+        js += inline_js
+        used.append('(inline script)')
+    css = ''
+    for u in (['styles.css'] + css_srcs):
+        u = (u or '').strip()
+        if not u or u.startswith('http'):
+            continue
+        t = get(base + '/' + u.lstrip('/'))
+        if t and '{' in t:
+            css += t
+            used.append(u)
+            break
+    if not css:
+        inline_css = ''.join(re.findall(r'''<style[^>]*>(.*?)</style>''', html, re.S))
+        if inline_css.strip():
+            css = inline_css
+            used.append('(inline style)')
+    if not js or not css:
+        return {'id': app.get('id'), 'url': url, 'skipped': 'no script or stylesheet found (external or inline)'}
 
     js_ids = set()
     for m in JS_ID.finditer(js):
@@ -75,16 +115,16 @@ def check(app):
             if g:
                 ref_ids.update(g.split())
     ref_ids = {i for i in ref_ids if re.match(r'^[A-Za-z][\w-]*$', i)}
-    css_clean = re.sub(r"url\(\s*['\"]?#[^)]*\)", "", css)          # url(#sprite) refs are not selectors
-    css_clean = re.sub(r"/\*.*?\*/", "", css_clean, flags=re.S)      # comments
-    css_ids = {i for i in CSS_ID.findall(css_clean)
-               if not HEX.match(i) and len(i) > 2
-               and not i.startswith('geist') and not re.match(r'^x[0-9a-f]{2}$', i)}
+    css_nc = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
+    css_refs = set(re.findall(r"url\(\s*['\"]?#([A-Za-z][\w-]*)", css_nc))
+    css_sel = re.sub(r"\{[^{}]*\}", "{", css_nc)
+    css_ids = {i for i in CSS_ID.findall(css_sel)
+               if len(i) > 2 and not i.startswith('geist') and not re.match(r'^x[0-9a-f]{2}$', i)}
 
     missing_js = sorted(js_ids - html_ids - dyn)
     missing_css = sorted(css_ids - html_ids - dyn)
-    orphan = sorted(html_ids - js_ids - css_ids - dyn - ref_ids)
-    return {'id': app.get('id'), 'url': url, 'js_refs': len(js_ids),
+    orphan = sorted(html_ids - js_ids - css_ids - dyn - ref_ids - css_refs)
+    return {'id': app.get('id'), 'url': url, 'files': used, 'js_refs': len(js_ids),
             'missing_js': missing_js, 'missing_css': missing_css, 'orphan': orphan}
 
 
@@ -97,18 +137,24 @@ def main():
     json.dump(out, open(os.environ.get('GATE_OUT', 'gate-ids-results.json'), 'w'), indent=1)
     ran = [r for r in out if not r.get('skipped')]
     skipped = [r for r in out if r.get('skipped')]
-    bad = [r for r in ran if r['missing_js'] or r['missing_css']]
+    fatal = [r for r in ran if r['missing_js']]
+    dead_css = [r for r in ran if r['missing_css'] and not r['missing_js']]
+    bad = fatal + dead_css
     orph = [r for r in ran if r['orphan']]
     print(f"apps in registry: {len(apps)}")
     print(f"checked (main.js + styles.css served): {len(ran)}")
     print(f"skipped (not this family): {len(skipped)}")
     print(f"registry used: {os.path.abspath(REG)}")
-    print(f"DEAD RISK  missing-in-markup: {len(bad)}")
-    for r in bad:
-        print(f"  {r['id']:34s} js:{r['missing_js']} css:{r['missing_css']}")
+    print("wiring counted: script refs $('id') / getElementById('id') / querySelector('#id'); stylesheet #id selectors; markup aria-labelledby, aria-describedby, aria-controls, for, list, form, headers, href=#id. Excluded: url(#sprite) refs, hex colours, ids the script creates at runtime.")
+    print(f"FATAL  script expects an element the markup lacks: {len(fatal)}")
+    for r in fatal:
+        print(f"  {r['id']:34s} {r['missing_js']}")
+    print(f"dead CSS  stylesheet styles an id the markup lacks: {len(dead_css)}")
+    for r in dead_css:
+        print(f"  {r['id']:34s} {r['missing_css']}")
     print("PER APP (checked family)")
     for r in sorted(ran, key=lambda x: x['id']):
-        print(f"  {r['id']:34s} js-refs:{r['js_refs']:<3d} js-missing:{len(r['missing_js'])} css-missing:{len(r['missing_css'])} orphan:{len(r['orphan'])}")
+        print(f"  {r['id']:30s} files:{','.join(r.get('files') or [])[:30]:30s} js-refs:{r['js_refs']:<3d} js-missing:{len(r['missing_js'])} css-missing:{len(r['missing_css'])} orphan:{len(r['orphan'])}")
     print(f"ORPHAN ids in markup: {len(orph)}")
     for r in orph:
         print(f"  {r['id']:34s} {r['orphan'][:8]}")
