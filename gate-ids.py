@@ -14,15 +14,22 @@ import json, os, re, sys, urllib.request, concurrent.futures as cf
 REG = sys.argv[1] if len(sys.argv) > 1 else os.environ.get('GATE_REGISTRY', 'registry.json')
 if not os.path.exists(REG):
     sys.exit(f"registry not found: {REG} (pass the path to registry.json)")
-apps = json.load(open(REG))
-if isinstance(apps, dict):
-    apps = apps.get('apps', [])
+if REG.endswith('.txt'):
+    apps = [{'id': u.rstrip('/').split('//')[-1].split('.')[0], 'url': u.strip()}
+            for u in open(REG) if u.strip() and not u.startswith('#')]
+else:
+    apps = json.load(open(REG))
+    if isinstance(apps, dict):
+        apps = apps.get('apps', [])
 
 JS_ID = re.compile(r"""\$\('([A-Za-z][\w-]*)'\)|getElementById\(\s*['"]([A-Za-z][\w-]*)['"]\s*\)|querySelector(?:All)?\(\s*['"]#([A-Za-z][\w-]*)['"]\s*\)""")
 DYN_ID = re.compile(r"""\.id\s*=\s*['"]([A-Za-z][\w-]*)['"]|setAttribute\(\s*['"]id['"]\s*,\s*['"]([A-Za-z][\w-]*)['"]""")
 CSS_ID = re.compile(r"#([A-Za-z][\w-]*)")
 HEX = re.compile(r'^(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$')
 HTML_ID = re.compile(r"""id\s*=\s*["']([^"']+)["']""")
+# ids referenced from the markup itself (aria-labelledby, label[for], href="#x")
+# are wired, not orphans
+REF_ID = re.compile(r"""(?:aria-labelledby|aria-describedby|aria-controls|for|list|form|headers)\s*=\s*["']([^"']+)["']|href\s*=\s*["']#([^"']+)["']""")
 
 
 def get(url, timeout=20):
@@ -62,6 +69,12 @@ def check(app):
     for m in DYN_ID.finditer(js):
         dyn.update(g for g in m.groups() if g)
     html_ids = {i for i in HTML_ID.findall(html) if re.match(r'^[A-Za-z][\w-]*$', i)}
+    ref_ids = set()
+    for m in REF_ID.finditer(html):
+        for g in m.groups():
+            if g:
+                ref_ids.update(g.split())
+    ref_ids = {i for i in ref_ids if re.match(r'^[A-Za-z][\w-]*$', i)}
     css_clean = re.sub(r"url\(\s*['\"]?#[^)]*\)", "", css)          # url(#sprite) refs are not selectors
     css_clean = re.sub(r"/\*.*?\*/", "", css_clean, flags=re.S)      # comments
     css_ids = {i for i in CSS_ID.findall(css_clean)
@@ -70,9 +83,9 @@ def check(app):
 
     missing_js = sorted(js_ids - html_ids - dyn)
     missing_css = sorted(css_ids - html_ids - dyn)
-    orphan = sorted(html_ids - js_ids - css_ids - dyn)
-    return {'id': app.get('id'), 'url': url, 'missing_js': missing_js,
-            'missing_css': missing_css, 'orphan': orphan}
+    orphan = sorted(html_ids - js_ids - css_ids - dyn - ref_ids)
+    return {'id': app.get('id'), 'url': url, 'js_refs': len(js_ids),
+            'missing_js': missing_js, 'missing_css': missing_css, 'orphan': orphan}
 
 
 def main():
@@ -89,12 +102,13 @@ def main():
     print(f"apps in registry: {len(apps)}")
     print(f"checked (main.js + styles.css served): {len(ran)}")
     print(f"skipped (not this family): {len(skipped)}")
+    print(f"registry used: {os.path.abspath(REG)}")
     print(f"DEAD RISK  missing-in-markup: {len(bad)}")
     for r in bad:
         print(f"  {r['id']:34s} js:{r['missing_js']} css:{r['missing_css']}")
     print("PER APP (checked family)")
     for r in sorted(ran, key=lambda x: x['id']):
-        print(f"  {r['id']:34s} js-missing:{len(r['missing_js'])} css-missing:{len(r['missing_css'])} orphan:{len(r['orphan'])}")
+        print(f"  {r['id']:34s} js-refs:{r['js_refs']:<3d} js-missing:{len(r['missing_js'])} css-missing:{len(r['missing_css'])} orphan:{len(r['orphan'])}")
     print(f"ORPHAN ids in markup: {len(orph)}")
     for r in orph:
         print(f"  {r['id']:34s} {r['orphan'][:8]}")
