@@ -421,7 +421,6 @@ function updateValves(dt) {
 
 /* ---------- one deliberate action per observation ---------- */
 const calloutEl = document.getElementById('callout');
-const hintEl = document.getElementById('hint');
 const dotsEl = document.getElementById('dots');
 const btnNext = document.getElementById('btnNext');
 const nextLabel = document.getElementById('nextLabel');
@@ -432,7 +431,7 @@ const sheet = document.getElementById('sheet');
 const canvas = renderer.domElement;
 canvas.tabIndex = 0;
 canvas.setAttribute('role', 'img');
-canvas.setAttribute('aria-label', 'Diesel engine model. Use the named action below, or move the piston with the up and down arrow keys.');
+canvas.setAttribute('aria-label', 'Diesel engine model.');
 let stepIx = 0, gateDone = Array(7).fill(false), motion = null, drag = null, dark = false;
 let pendingPrimaryFocus=false;
 let last = performance.now(), previousFocus = null, fitPending = true;
@@ -451,9 +450,18 @@ function renderUI() {
   btnNext.setAttribute('aria-busy', String(busy));
   available(btnBack,stepIx>0);
   calloutEl.textContent = stepIx === 6 && motion ? motionNames[phase] : gateDone[stepIx] ? BEATS[stepIx].result : BEATS[stepIx].intro;
-  hintEl.textContent = busy ? '' : gateDone[stepIx] ? 'Take your time. Continue when ready.' : BEATS[stepIx].hint;
   dotsEl.innerHTML = BEATS.map((_, i) => `<i class="${i < stepIx ? 'done' : i === stepIx ? 'now' : ''}"></i>`).join('');
-  canvas.setAttribute('aria-label', stepIx === 0 ? 'A loaded diesel truck. Tap it to drive, or use Drive the truck below.' : `${BEATS[stepIx].intro} ${BEATS[stepIx].hint} The named action below does the same thing.`);
+  canvas.setAttribute('aria-label', stepIx === 0 ? 'A loaded diesel truck.' : BEATS[stepIx].intro);
+  scheduleNudge();
+}
+/* One instruction per step: the primary control names the action and nothing else is written on screen.
+   If the learner has not acted after a while, the only extra cue is a quiet pulse on that same control. */
+let nudgeTimer = null;
+function scheduleNudge() {
+  clearTimeout(nudgeTimer); btnNext.classList.remove('nudge');
+  if (motion || drag || gateDone[stepIx]) return;
+  const at = stepIx;
+  nudgeTimer = setTimeout(() => { if (at === stepIx && !motion && !drag && !gateDone[stepIx]) btnNext.classList.add('nudge'); }, 6000);
 }
 function clearEffects() {
   flashT = 1; flash.visible = false; flashLight.intensity = 0;
@@ -573,7 +581,7 @@ function subjectBounds() {
 
 function applyPalette() {
   document.documentElement.dataset.palette = dark ? 'dark' : 'light';
-  paletteButton.textContent = dark ? 'Light' : 'Dark';
+  paletteButton.textContent = dark ? 'Light palette' : 'Dark palette';
   paletteButton.setAttribute('aria-label', dark ? 'Switch to Light palette' : 'Switch to Dark palette');
   paletteButton.setAttribute('aria-pressed', String(dark));
   skyLight.groundColor.set(dark ? 0x3a565f : 0xa7bcb8); skyLight.intensity = dark ? 1.4 : 1.6;
@@ -585,7 +593,7 @@ function applyPalette() {
 }
 function applyMotion() {
   document.documentElement.dataset.motion = REDUCED ? 'still' : 'on';
-  motionButton.textContent = REDUCED ? '▶' : 'Ⅱ';
+  motionButton.textContent = REDUCED ? 'Enable motion' : 'Pause motion';
   motionButton.setAttribute('aria-label', REDUCED ? 'Enable motion' : 'Switch to still view');
   motionButton.setAttribute('aria-pressed', String(REDUCED));
 }
@@ -597,7 +605,7 @@ function setReduced(value, manual = true) {
 btnNext.addEventListener('click', primary);
 btnNext.addEventListener('keydown',e=>{if(e.repeat&&(e.key==='Enter'||e.key===' '))e.preventDefault()});
 btnBack.addEventListener('click',()=>{if(stepIx>0)goto(stepIx-1)});
-document.getElementById('btnReset').addEventListener('click',resetAll);
+document.getElementById('btnReset').addEventListener('click',()=>{closeSheet();resetAll()});
 paletteButton.addEventListener('click',()=>{dark=!dark;applyPalette()});
 motionButton.addEventListener('click',()=>setReduced(!REDUCED));
 function closeSheet(){sheet.hidden=true;previousFocus?.focus();}
