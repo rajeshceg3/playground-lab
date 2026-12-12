@@ -25,12 +25,12 @@
 /* Rainbow and Light - warm minimal, full-bleed 3D playground */
 
 :root {
-  --ink: #2b2114;
-  --ink-soft: #6b5d45;
-  --paper: #f8f0e1;
+  --ink: #1c2a44;
+  --ink-soft: #55677f;
+  --paper: #eaf1f7;
   --amber: #e8930c;
   --amber-deep: #b06f08;
-  --pill-border: rgba(43, 33, 20, .20);
+  --pill-border: rgba(28, 42, 68, .20);
   --pill-bg: rgba(255, 251, 242, .55);
   --dock-pad-b: max(14px, env(safe-area-inset-bottom));
 }
@@ -39,7 +39,7 @@
 
 html, body {
   margin: 0; height: 100%; overflow: hidden;
-  background: #f3e7d2;
+  background: #e3ecf4;
   color: var(--ink);
   font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
   touch-action: manipulation;
@@ -76,7 +76,7 @@ html, body {
   transition: transform .16s cubic-bezier(.34,1.56,.64,1), opacity .2s;
 }
 .pill:active { transform: scale(.92); }
-.pill:disabled { opacity: .32; transform: none; cursor: default; }
+.pill.not-ready { opacity: .32; transform: none; cursor: default; }
 #btnInfo { font-family: 'Fraunces', Georgia, serif; font-style: italic; font-weight: 600; }
 
 @media (max-width: 360px) {
@@ -87,7 +87,7 @@ html, body {
 
 #fade {
   position: fixed; inset: 0; z-index: 8; pointer-events: none;
-  background: #f3e7d2; opacity: 0;
+  background: #e3ecf4; opacity: 0;
   transition: opacity .38s ease;
 }
 #fade.on { opacity: 1; }
@@ -95,7 +95,7 @@ html, body {
 /* soft scrim so the callout never fights the scene */
 #scrim {
   position: fixed; left: 0; right: 0; bottom: 0; height: 200px;
-  background: linear-gradient(to top, rgba(248,240,225,.95) 0%, rgba(248,240,225,.62) 45%, transparent 100%);
+  background: linear-gradient(to top, rgba(234,241,247,.95) 0%, rgba(234,241,247,.62) 45%, transparent 100%);
   pointer-events: none; z-index: 4;
 }
 
@@ -127,6 +127,9 @@ html, body {
 }
 #callout.show { opacity: 1; transform: none; }
 
+#callout { transition: opacity .45s ease; }
+#callout.muted { opacity: .70; }
+
 #statusRow {
   display: flex; align-items: center; justify-content: space-between;
   min-height: 36px; padding: 0 4px; gap: 10px;
@@ -140,7 +143,7 @@ html, body {
 #dots i.done { background: var(--ink-soft); }
 #dots i.now { background: var(--amber); transform: scale(1.35); }
 #hint {
-  font-style: italic; font-size: 12.5px; color: var(--ink-soft);
+  font-style: italic; font-size: 14px; color: var(--ink-soft);
   max-width: 62%; text-align: right;
 }
 
@@ -159,7 +162,7 @@ html, body {
   transform: scale(.965) translateY(2px);
   box-shadow: 0 1px 0 var(--amber-deep), 0 4px 10px rgba(80,54,10,.2);
 }
-#btnNext:disabled {
+#btnNext.not-ready {
   background: rgba(43,33,20,.10); color: rgba(43,33,20,.38);
   box-shadow: none; cursor: default; transform: none;
 }
@@ -208,7 +211,7 @@ html, body {
   font-size: 14px; margin: 18px 0 6px; color: var(--ink-soft);
 }
 #sheetCard p { font-size: 14.5px; line-height: 1.55; margin: 0 0 10px; color: #4a3d29; }
-#sheetCard .refs { font-size: 12.5px; color: var(--ink-soft); font-style: italic; }
+#sheetCard .refs { font-size: 14px; color: var(--ink-soft); font-style: italic; }
 #btnCloseSheet {
   margin-top: 8px; width: 100%; min-height: 48px;
   border-radius: 14px; border: 1px solid var(--pill-border);
@@ -219,6 +222,7 @@ html, body {
 @media (prefers-reduced-motion: reduce) {
   #btnNext, .pill, #callout, #fade { transition: none; animation: none !important; }
   .pulse-once { animation: none; }
+  #btnDone { animation: none !important; }
 }
 body.nofx *, body.nofx *::before, body.nofx *::after {
   transition: none !important; animation: none !important;
@@ -229,21 +233,70 @@ button.not-ready{visibility:hidden;pointer-events:none}
 .pill:active,#btnNext:active{transform:none;filter:brightness(.92)}
 #btnNext.ready{animation:none}
 #btnNext{color:#2b2114}
-@media (max-height:430px) and (min-width:600px){#dock{left:auto;width:44%;}#stage{right:46%;}#scrim{left:54%;}}
+@media (max-height:430px) and (min-width:600px),(max-height:400px) and (max-width:899px){#dock{left:auto;width:44%;top:70px;box-sizing:border-box;gap:5px;padding-bottom:6px;}#stage{right:46%;}#scrim{left:54%;}#dock #callout{font-size:16px;}#finaleDone{gap:4px;margin-top:4px;}#finaleDone #finaleNote{display:none}}
 #sheetCard{max-height:calc(100dvh - 20px);overflow-y:auto;overscroll-behavior:contain}
 #sheetCard .refs{font-size:14px}
-button:focus-visible,a:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+
+/* v1.2 (3E): About card never inner-scrolls at 320x568, 390x844, 568x320. */
+#sheetCard{max-height:none;overflow:visible}
+#sheetCard .refs .src-link{display:inline-flex;align-items:center;min-height:44px;font-style:normal;color:var(--ink);text-decoration:underline;line-height:1.2}
+@media (max-width:360px), (max-width:430px) and (max-height:720px){
+ #sheetCard{padding:10px 14px calc(10px + env(safe-area-inset-bottom))}
+ #sheetCard h2{font-size:16px;margin:0 0 4px}
+ #sheetCard p{font-size:14px;line-height:1.15;margin:0 0 2px}
+ #sheetCard h3{font-size:14px;margin:4px 0 2px}
+ #btnCloseSheet{min-height:44px;margin-top:4px}
+}
+@media (max-height:420px){
+ #sheetCard{max-width:none;width:calc(100% - 8px);margin:0 4px;padding:3px 12px;border-radius:14px;border-bottom:1px solid rgba(43,33,20,.12);column-count:2;column-gap:12px}
+ #sheetCard h2{column-span:all;font-size:15px;margin:0 0 2px}
+ #sheetCard p{font-size:14px;line-height:1.1;margin:0}
+ #sheetCard h3{font-size:14px;margin:0}
+ #sheetCard .refs br{display:none}
+ #sheetCard .refs .src-link{display:flex;margin:0}
+ #btnCloseSheet{display:block;column-span:all;min-height:44px;margin-top:0}
+}
+button:focus-visible,a:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+canvas:focus{outline:none}
+#stage.kf::after{content:"";position:absolute;inset:0;z-index:3;pointer-events:none;box-sizing:border-box;border:3px solid #1c2a44;box-shadow:inset 0 0 0 3px #fff,inset 0 0 0 6px #1c2a44}
+
+.cueRing3 { position: fixed; z-index: 6; pointer-events: none; border: 3px solid #d98a1f; border-radius: 50%;
+  box-shadow: 0 0 0 3px rgba(255,250,238,.45), inset 0 0 0 2px rgba(255,250,238,.28);
+  transform: translate(-50%,-50%); scale: 1; animation: cuePulse3 1.2s ease-in-out infinite; }
+@keyframes cuePulse3 { 0%,100% { scale: 1; } 50% { scale: 1.14; } }
+@media (prefers-reduced-motion: reduce) { .cueRing3 { animation: none; } }
+body.nofx .cueRing3 { animation: none; }
+
+#finaleDone { position:static; width:100%; display:flex; flex-direction:column; gap:6px; align-items:center; margin-top:10px; }
+#finaleDone[hidden] { display:none; }
+#finaleNote { margin:0 0 2px; font: italic 14px/1.35 Georgia, serif; opacity:.78; text-align:center; }
+#btnDone { width:100%; min-height:56px; border:none; border-radius:16px; background:linear-gradient(180deg,#4a7ab8,#2c5a9a); color:#fff; font-size:17px; font-weight:700; letter-spacing:.01em; font-family:inherit; display:flex; align-items:center; justify-content:center; gap:10px; box-shadow:0 3px 0 #1e4478, 0 10px 24px rgba(0,0,0,.38); cursor:pointer; animation:donepop .5s cubic-bezier(.34,1.56,.64,1) 1; }
+#btnDone:active { transform:translateY(2px); box-shadow:0 1px 0 #1e4478, 0 6px 16px rgba(0,0,0,.3); }
+#btnAgain,#dockAgain { background:none; border:none; color:var(--ink-soft); opacity:1; font:italic 14px Georgia, serif; cursor:pointer; padding:10px 12px; min-height:44px; }
+#dockAgain { text-decoration:underline; }
+#btnAgain:hover,#dockAgain:hover { color:var(--ink) }
+@keyframes donepop { 0%{transform:scale(.6);opacity:0} 100%{transform:scale(1);opacity:1} }
+
+.dragCue { position:fixed; z-index:6; pointer-events:none; }
+.dragCue .tip { position:absolute; width:22px; height:22px; border-radius:50%; background:#fff; border:2px solid #1c2a44; box-shadow:0 1px 6px rgba(0,0,0,.3); }
+.dragCue .ghost { position:absolute; width:14px; height:14px; border-radius:50%; background:rgba(255,255,255,.55); border:1.5px solid rgba(28,42,68,.4); top:5px; }
+.dragCue .g1 { left:-22px; opacity:.6; } .dragCue .g2 { left:-42px; opacity:.38; } .dragCue .g3 { left:-62px; opacity:.2; }
+.dragCue .swipe { animation:dragTrail 1.9s ease-in-out infinite; position:absolute; }
+@keyframes dragTrail { 0%{transform:translateX(-52px);opacity:0} 18%{opacity:.95} 72%{opacity:.95} 100%{transform:translateX(52px);opacity:0} }
+@media (prefers-reduced-motion: reduce) { .dragCue .swipe { animation:none; } }
+body.nofx .dragCue .swipe { animation:none; }
 </style>
 </head>
 <body>
-<div id="stage" aria-label="Rainbow playground. Drag to play."></div>
+<div id="stage" aria-label="Rainbow playground."></div>
 
 <header id="hud">
   <div id="wordmark">Rainbow &amp; Light</div>
   <nav id="corner" aria-label="Quiet controls">
-    <button id="btnBack" class="pill not-ready" aria-label="Back one step" disabled inert aria-hidden="true">&larr;</button>
+    <button id="btnBack" class="pill not-ready" aria-label="Back one step" inert aria-hidden="true">&larr;</button>
     <button id="btnReset" class="pill" aria-label="Start over">&#8634;</button>
     <button id="btnInfo" class="pill" aria-label="About this playground">i</button>
+    <button id="btnSound" class="pill" aria-label="Turn sound off" aria-pressed="true">&#128266;</button>
   </nav>
 </header>
 
@@ -255,8 +308,14 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--ink);outline-offset
   <div id="statusRow">
     <div id="dots" aria-hidden="true"></div>
     <div id="hint"></div>
+    <button id="dockAgain" type="button" hidden>play again</button>
   </div>
   <button id="btnNext"><span id="nextLabel">Next</span></button>
+  <div id="finaleDone" hidden>
+    <p id="finaleNote">The bow is yours. Sun low, rain ahead, every drop in its place.</p>
+    <button id="btnDone" type="button">All done</button>
+    <button id="btnAgain" type="button">play it again</button>
+  </div>
 </footer>
 
 <div id="sheet" hidden>
@@ -265,7 +324,7 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--ink);outline-offset
     <p>A quiet place to feel where a rainbow comes from. Shine light through glass and a raindrop, find the magic angle, and the bow names itself.</p>
     <h3>For grown-ups</h3>
     <p>Sunlight is a mix of every color. Inside a raindrop each color refracts (bends) by a slightly different amount - this is dispersion - reflects once off the back of the drop, and refracts again on the way out. Red comes back toward your eye from drops about 42 degrees from the shadow of your head (the antisolar point), violet from about 40 degrees, so the colors sort into bands. Every drop at that angle forms a circle; the ground hides the lower half, leaving the familiar arc. A second, fainter bow with reversed colors comes from two reflections inside the drop. Angles and drop sizes here are drawn for feeling, not to scale.</p>
-    <p class="refs">Sources: NOAA SciJinks, "What Causes a Rainbow?" and Arizona State University Ask A Biologist, "Recipe for Rainbows."</p>
+    <p class="refs">Sources:<br><a class="src-link" href="https://scijinks.gov/about/k-12-education/optical-phenomena/what-causes-rainbow" target="_blank" rel="noopener">NOAA SciJinks: What Causes a Rainbow?</a><br><a class="src-link" href="https://askabiologist.asu.edu/recipe-rainbows" target="_blank" rel="noopener">ASU Ask A Biologist: Recipe for Rainbows</a></p>
     <button id="btnCloseSheet">Close</button>
   </div>
 </div>
@@ -294,26 +353,26 @@ var RCOLS=["red","orange","yellow","green","cyan","blue","violet"];
 var NC=7;
 
 var BEATS=[
- {hint:"drag to look around",next:"Find out",cam:[0,2.1,9.4],look:[0,1.6,0],
-  text:"The rain has stopped. The Sun is low behind you. A bow of colors hangs in the sky.",
+ {hint:"",next:"Find out",cam:[0,2.1,9.4],look:[0,1.6,0],
+  text:"The rain has stopped and the Sun is low behind you. Who hung a bow of colors in the sky?",
   done:"Where do the colors come from? Nobody painted them there."},
- {hint:"drag the beam",next:"Try glass",cam:[0,2.7,9.6],look:[0.1,1.5,-1],
+ {hint:"",next:"Try glass",cam:[0,2.7,9.6],look:[0.1,1.5,-1],
   text:"A beam of plain sunlight. Will its color change as it moves?",
   done:"White light stays white. Its secret is still hiding."},
- {hint:"turn the prism",next:"Next",cam:[0,2.7,9.6],look:[0.1,1.5,-1],
+ {hint:"",next:"Next",cam:[0,2.7,9.6],look:[0.1,1.5,-1],
   text:"What changes when sunlight passes through glass?",
   done:"White light was a team of colors all along. The glass bends each color by its own amount."},
- {hint:"drag the beam up or down",next:"Next",cam:[0.3,2.4,11.8],look:[0.3,1.9,0],
-  text:"A raindrop is round - but it does the same trick. Peek inside: in, bend, bounce, bend, out.",
+ {hint:"",next:"Next",cam:[0.3,2.4,11.8],look:[0.3,1.9,0],
+  text:"A raindrop is round. Can it do the glass trick too? Peek inside: where does the light go?",
   done:"The drop splits the team apart and tosses the colors back the way they came."},
- {hint:"drag the drop - find where it lights up",next:"Next",cam:[0,3.6,11.5],look:[0,2.9,0],
-  text:"Stand with the Sun behind you. One special spot lets a drop fire its color straight into your eye.",
-  done:"That spot sits at one magic angle - about 42 degrees. Each height sends a different color."},
- {hint:"drag the Sun lower and higher",next:"Next",cam:[0,2.4,9.8],look:[0,2.6,0],
+ {hint:"",next:"Next",cam:[0,3.6,11.5],look:[0,2.9,0],
+  text:"Sun behind you. Which spot in the sky lets a drop fire its color straight into your eye?",
+  done:"That spot sits at one magic angle, about 42 degrees. Each height sends a different color."},
+ {hint:"",next:"Next",cam:[0,2.4,9.8],look:[0,2.6,0],
   text:"A whole sky of drops. What changes when the Sun is lower?",
-  done:"Every drop on one magic circle lights up - together they paint the bow. Lower Sun, higher bow."},
+  done:"Every drop on one magic circle lights up, and together they paint the bow. Lower Sun, higher bow."},
  {hint:"",next:"Play again",cam:[0,2.3,9.6],look:[0,2.0,0],
-  text:"Sun behind you. Rain ahead. Each drop returns a color, and a circle of drops makes the bow.",
+  text:"Sun behind you, rain ahead. How does a circle of drops make one bow?",
   done:""}
 ];
 
@@ -386,9 +445,9 @@ function makeBeam(a,b,radius,color,opacity){
 /* ================= SCENE 0/5/6: valley ================= */
 var valley=new THREE.Group();scene.add(valley);
 var skyDome=new THREE.Mesh(new THREE.SphereGeometry(120,24,16),
-  new THREE.MeshBasicMaterial({map:skyTex("#a9c8de","#f3e3c4","#f9e6c6"),side:THREE.BackSide,fog:false}));
+  new THREE.MeshBasicMaterial({map:skyTex("#1e3050","#3d5a85","#b8c7dd"),side:THREE.BackSide,fog:false}));
 valley.add(skyDome);
-scene.fog=new THREE.Fog(0xf3e0c2,26,95);
+scene.fog=new THREE.Fog(0x54749f,26,95);
 
 function hillLayer(w,h,z,color,seed){
   var s=new THREE.Shape();s.moveTo(-w,0);
@@ -398,11 +457,11 @@ function hillLayer(w,h,z,color,seed){
   var m=new THREE.Mesh(new THREE.ShapeGeometry(s),new THREE.MeshLambertMaterial({color:color}));
   m.position.set(0,0,z);return m;
 }
-valley.add(hillLayer(60,5.5,-34,0x9cae7d,1.7));
-valley.add(hillLayer(48,3.6,-22,0x7d9463,4.1));
-valley.add(hillLayer(40,2.1,-13,0x5f7a4b,2.3));
+valley.add(hillLayer(60,5.5,-34,0x35795a,1.7));
+valley.add(hillLayer(48,3.6,-22,0x2c9455,4.1));
+valley.add(hillLayer(40,2.1,-13,0x1f7a40,2.3));
 var ground=new THREE.Mesh(new THREE.PlaneGeometry(240,120),
-  new THREE.MeshLambertMaterial({color:0x6f8a54}));
+  new THREE.MeshLambertMaterial({color:0x2c7a45}));
 ground.rotation.x=-Math.PI/2;ground.position.y=-0.02;valley.add(ground);
 
 /* clouds */
@@ -488,7 +547,7 @@ var card=new THREE.Mesh(new THREE.PlaneGeometry(3.4,2.3),
 card.rotation.x=-Math.PI/2;card.rotation.z=0.12;
 card.position.set(P1.x,0.03,P1.z);lab.add(card);
 var cardEdge=new THREE.Mesh(new THREE.BoxGeometry(3.5,.06,2.4),
-  new THREE.MeshStandardMaterial({color:0xd8c9a8,roughness:.7}));
+  new THREE.MeshStandardMaterial({color:0xeef3f8,roughness:.7}));
 cardEdge.position.set(P1.x,0.0,P1.z);lab.add(cardEdge);
 
 /* emitter (small torch) aimed along the beam */
@@ -545,7 +604,7 @@ streak.position.set(P1.x,0.09,P1.z);streak.visible=false;lab.add(streak);
 
 /* ================= SCENE 3: the big drop ================= */
 var dropScene=new THREE.Group();dropScene.visible=false;scene.add(dropScene);
-var dropFloor=new THREE.Mesh(new THREE.PlaneGeometry(70,50),new THREE.MeshLambertMaterial({color:0x9cae7d}));
+var dropFloor=new THREE.Mesh(new THREE.PlaneGeometry(70,50),new THREE.MeshLambertMaterial({color:0x35795a}));
 dropFloor.rotation.x=-Math.PI/2;dropFloor.position.y=-1.4;dropScene.add(dropFloor);
 var R=1.6,dropCenter=new THREE.Vector3(0.8,2.4,0);
 var drop=new THREE.Mesh(new THREE.SphereGeometry(R,48,32),
@@ -601,7 +660,7 @@ function updateDropRays(h){
 
 /* ================= SCENE 4: the magic angle ================= */
 var angleScene=new THREE.Group();angleScene.visible=false;scene.add(angleScene);
-var aFloor=new THREE.Mesh(new THREE.PlaneGeometry(60,40),new THREE.MeshLambertMaterial({color:0x6f8a54}));
+var aFloor=new THREE.Mesh(new THREE.PlaneGeometry(60,40),new THREE.MeshLambertMaterial({color:0x2c7a45}));
 aFloor.rotation.x=-Math.PI/2;angleScene.add(aFloor);
 var EYE=new THREE.Vector3(0,1.1,4.2);
 var eyeDot=new THREE.Mesh(new THREE.SphereGeometry(.3,20,16),new THREE.MeshStandardMaterial({color:0x3a2c1a,roughness:.4}));
@@ -648,7 +707,7 @@ function updateAngle(dt){
   if(inZone){
     sweetHold+=dt;
     if(!discovered){heroGlow.material.opacity=Math.min(1,heroGlow.material.opacity+dt*3);}
-    if((RM||sweetHold>0.5)&&!discovered){discovered=true;bandReveal();if(!action)showDone();refreshNext();}
+    if((RM||sweetHold>0.5)&&!discovered){discovered=true;bandReveal();showDone();refreshNext();}
   }else sweetHold=Math.max(0,sweetHold-dt*2);
   heroGlow.material.color.copy(col).lerp(new THREE.Color(0xfff0c8),.3);
   if(!inZone&&!discovered)heroGlow.material.opacity=Math.max(0,heroGlow.material.opacity-dt*3);
@@ -660,7 +719,7 @@ function updateAngle(dt){
     glintKey=key;
   }
 }
-function bandReveal(){
+function bandReveal(){Sfx.chime();
   for(var i=0;i<aDrops.length;i++){
     var d=aDrops[i];
     var v=d.position.clone().sub(EYE);
@@ -708,32 +767,13 @@ function canNext(){
     case 6:return true;
   }return true;
 }
-function control(button,ready){button.disabled=!ready;button.classList.toggle("not-ready",!ready);button.inert=!ready;button.setAttribute("aria-hidden",String(!ready));}
+function control(button,ready){button.classList.toggle("not-ready",!ready);button.inert=!ready;button.setAttribute("aria-hidden",String(!ready));}
 function refreshNext(){
-  control(btnNext,phase!=="moving");control(btnBack,beat>0&&phase!=="moving");
-  var labels=["Look across the sky","Sweep the sunlight","Turn the glass","Trace the drop","Find the returning light","Lower the Sun","Play again"];
-  nextLabel.textContent=phase==="held"?"What happened?":phase==="observed"?BEATS[beat].next:labels[beat];
+  control(btnNext,beat!==6&&doneShown);control(btnBack,beat>0);
+  nextLabel.textContent=BEATS[beat].next;
+  if(beat===6)startFinale();
 }
-function showDone(){if(doneShown||!BEATS[beat].done)return;phase="held";refreshNext();}
-function beginAction(){
-  dragging=false;phase="moving";refreshNext();
-  action={elapsed:0,duration:beat===4?4:3,from:beat===0?viewYaw:beat===1?beamAng:beat===2?prismAng:beat===3?dropH:beat===5?sunEl:0,focus:document.activeElement===btnNext};
-}
-function stepAction(dt){
-  if(!action||sheetOpen)return;
-  var a=action;a.elapsed+=dt;var t=RM?1:Math.min(1,a.elapsed/a.duration),v=Math.sin(t*Math.PI*2);
-  if(beat===0)viewYaw=.45*Math.sin(t*Math.PI*1.5);
-  if(beat===1)beamAng=.45*Math.sin(t*Math.PI*1.5);
-  if(beat===2)prismAng=.8*Math.sin(t*Math.PI*1.5);
-  if(beat===3){dropH=.8-1.5*Math.sin(t*Math.PI*.75);updateDropRays(dropH);}
-  if(beat===4){var angle=THREE.MathUtils.degToRad(22+20*t);hero.position.set(1.2,EYE.y+Math.sin(angle)*8,EYE.z-Math.cos(angle)*8);}
-  if(beat===5){sunEl=25-18*t;layoutBow();}
-  if(t>=1){
-    if(beat===4&&!discovered)return;
-    action=null;phase="held";refreshNext();
-    if(a.focus&&(document.activeElement===document.body||document.activeElement===btnNext))btnNext.focus({preventScroll:true});
-  }
-}
+function showDone(){Sfx.chime();if(doneShown||!BEATS[beat].done)return;doneShown=true;phase="observed";setCallout(BEATS[beat].done);refreshNext();}
 function applyCam(instant){
   var c=BEATS[beat];
   var p=new THREE.Vector3(c.cam[0],c.cam[1],c.cam[2]),l=new THREE.Vector3(c.look[0],c.look[1],c.look[2]);
@@ -748,7 +788,8 @@ function applyCam(instant){
   tween(1100,function(k){camPos.lerpVectors(p0,p,k);camLook.lerpVectors(l0,l,k);});
 }
 function setBeat(i,instant){
-  tweens=[];action=null;phase="action";dragging=false;
+  if(typeof finEl!=="undefined"&&finEl){finOn=false;finEl.hidden=true;dockAgain.hidden=true;}
+  tweens=[];phase="action";dragging=false;
   beat=i;dragAcc=0;doneShown=false;discovered=false;sweetHold=0;
   
   bandGlows.forEach(function(g){angleScene.remove(g);disposeObject(g);});bandGlows=[];
@@ -779,7 +820,7 @@ function setBeat(i,instant){
   nextLabel.textContent=BEATS[i].next;
 
   drawDots();refreshNext();
-  stage.setAttribute("aria-label",BEATS[i].text+" "+BEATS[i].hint);
+  stage.setAttribute("aria-label",BEATS[i].text);
   layout();applyCam(instant);
   requestAnimationFrame(function(){layout();});
   if(!instant&&!RM&&!NOFX){fade.classList.add("on");setTimeout(function(){fade.classList.remove("on");},400);}
@@ -811,13 +852,15 @@ function layoutBow(){
 /* ================= input ================= */
 var dragging=false,lx=0,ly=0;
 var cvs=renderer.domElement;
+cvs.setAttribute("tabindex","0");cvs.setAttribute("role","group");cvs.setAttribute("aria-label","Scene. Arrow keys move it.");
+cvs.addEventListener("focus",function(){if(cvs.matches(":focus-visible"))stage.classList.add("kf");});cvs.addEventListener("blur",function(){stage.classList.remove("kf");});
 cvs.addEventListener("pointerdown",function(e){
-  if(sheetOpen||action||phase!=="action")return;
+  if(sheetOpen||phase!=="action")return;
   dragging=true;lx=e.clientX;ly=e.clientY;
   cvs.setPointerCapture(e.pointerId);
 });
 cvs.addEventListener("pointermove",function(e){
-  if(!dragging||action||phase!=="action"||sheetOpen)return;
+  if(!dragging||phase!=="action"||sheetOpen)return;
   var dx=e.clientX-lx,dy=e.clientY-ly;lx=e.clientX;ly=e.clientY;
   var k=.0075,used=0;
   if(beat===0){viewYaw=THREE.MathUtils.clamp(viewYaw-dx*.004,-.5,.5);used=Math.abs(dx)*.012;}
@@ -839,8 +882,18 @@ cvs.addEventListener("pointerup",endDrag);
 cvs.addEventListener("pointercancel",endDrag);
 addEventListener("keydown",function(e){
   if(sheetOpen)return;
-  if(action||phase!=="action")return;
+  /* R9: Right=next (respects the action gate), Left=back (whenever Back is available).
+     While the step's action is pending, Right still drives the scene so the keyboard can complete it. */
+  if(e.key==="ArrowRight"&&!btnNext.classList.contains("not-ready")){e.preventDefault();goNext();return;}
+  if(e.key==="ArrowLeft"&&beat>0){e.preventDefault();setBeat(beat-1);return;}
+  if(phase!=="action"&&beat!==6)return;
   if(beat===4&&(e.key==="ArrowUp"||e.key==="ArrowDown")){hero.position.y=THREE.MathUtils.clamp(hero.position.y+(e.key==="ArrowUp"?.24:-.24),.6,9.5);e.preventDefault();return;}
+  if((beat===3||beat===5)&&(e.key==="ArrowUp"||e.key==="ArrowDown")){
+    var dv=(e.key==="ArrowDown"?1:-1)*.12;
+    if(beat===3){dropH=THREE.MathUtils.clamp(dropH-dv,-1.5,1.5);updateDropRays(dropH);}
+    else{sunEl=THREE.MathUtils.clamp(sunEl+dv*8,2,38);layoutBow();}
+    dragAcc+=Math.abs(dv)*2;if(canNext()&&!doneShown)showDone();refreshNext();e.preventDefault();return;
+  }
   var step=0;
   if(e.key==="ArrowLeft")step=-1;else if(e.key==="ArrowRight")step=1;
   if(step!==0){
@@ -858,11 +911,11 @@ addEventListener("keydown",function(e){
 
 });
 function goNext(){
-  if(action||btnNext.disabled)return;
-  if(beat===6){setBeat(0);return;}
-  if(phase==="held"){doneShown=true;phase="observed";setCallout(BEATS[beat].done);refreshNext();return;}
-  if(phase==="observed"){setBeat(beat+1);return;}
-  beginAction();
+  var nextLocked=btnNext.classList.contains("not-ready");
+  if(nextLocked)return;
+  if(beat===6){return;}
+  Sfx.click();
+  setBeat(beat+1);
 }
 btnNext.addEventListener("click",goNext);
 btnBack.addEventListener("click",function(){if(beat>0)setBeat(beat-1);});
@@ -879,7 +932,7 @@ sheet.addEventListener("click",function(e){if(e.target===sheet)closeSheet();});
 /* ================= layout + loop ================= */
 var camPull=1;
 function layout(){
-  stage.style.top="70px";stage.style.bottom=(innerHeight<430&&innerWidth>600?18:Math.max(110,innerHeight-el("dock").getBoundingClientRect().top+12))+"px";
+  stage.style.top="70px";stage.style.bottom=((innerHeight<430&&innerWidth>600)||(innerHeight<400&&innerWidth<900)?18:Math.max(110,innerHeight-el("dock").getBoundingClientRect().top+12))+"px";
   var w=stage.clientWidth,h=stage.clientHeight,a=w/h;
   renderer.setSize(w,h);
   camera.fov=a<.75?60:a<1.15?52:46;
@@ -894,7 +947,6 @@ function frame(now){
   var dt=Math.min(.05,(now-last)/1000);last=now;
   if(sheetOpen){tweens.forEach(function(t){t.t0+=dt*1000;});dt=0;}
   else stepTweens(now);
-  stepAction(dt);
   if(beat===4&&!sheetOpen)updateAngle(dt);
   if(!RM){
     cloudDrift+=dt*.12;
@@ -924,6 +976,45 @@ function frame(now){
   if(!FREEZE)requestAnimationFrame(frame);
 }
 
+// ---- batch finale + sound, shared v2: WebAudio cues armed on first tap, mute pill, end motion beat, completion card ----
+var Sfx=(function(){var ctx=null,on=false,muted=false;
+function arm(){if(!on){try{ctx=ctx||new(window.AudioContext||window.webkitAudioContext)();if(ctx&&ctx.state==="suspended")ctx.resume();on=!!ctx}catch(e){on=false}}}
+function tone(f,t0,dur,g,type){if(!on||!ctx||muted)return;try{var o=ctx.createOscillator(),gn=ctx.createGain(),s=ctx.currentTime+t0;o.type=type||"sine";o.frequency.value=f;gn.gain.setValueAtTime(0,s);gn.gain.linearRampToValueAtTime(g,s+.012);gn.gain.exponentialRampToValueAtTime(.0001,s+dur);o.connect(gn);gn.connect(ctx.destination);o.start(s);o.stop(s+dur+.05)}catch(e){}}
+return{arm:arm,isOn:function(){return on},isMuted:function(){return muted},
+toggleMute:function(){muted=!muted;return muted},
+click:function(){tone(1250,0,.06,.07,"triangle")},
+chime:function(){tone(660,0,.18,.08,"triangle");tone(880,.14,.26,.07,"triangle")},
+tone:tone}})();
+addEventListener("pointerdown",function(){Sfx.arm()},{capture:true});
+var finEl=el("finaleDone"),dockAgain=el("dockAgain"),finOn=false;
+var btnSound=el("btnSound");
+if(btnSound)btnSound.addEventListener("click",function(){
+  Sfx.arm();var m=Sfx.toggleMute();
+  btnSound.setAttribute("aria-pressed",String(!m));
+  btnSound.setAttribute("aria-label",m?"Turn sound on":"Turn sound off");
+  btnSound.innerHTML=m?"&#128263;":"&#128266;";
+  if(!m)Sfx.chime();
+});
+function startFinale(){if(finOn)return;finOn=true;refreshNext();Sfx.chime();setTimeout(function(){Sfx.chime()},650);
+  tween(1600,function(k){var p=RM?1:Math.sin(k*Math.PI*2);var s=1+.05*Math.max(0,p);
+    arcMain.scale.setScalar(s);arcSecond.scale.setScalar(s);sunGlowSp.scale.setScalar(1+.12*Math.max(0,p));},
+  function(){arcMain.scale.setScalar(1);arcSecond.scale.setScalar(1);sunGlowSp.scale.setScalar(1);
+    finEl.hidden=false;Sfx.chime();layout();applyCam(true);});}
+el("btnDone").addEventListener("click",function(){finEl.hidden=true;setCallout("The sky keeps the trick. Any rain, any low Sun, the bow comes back.");dockAgain.hidden=false;Sfx.click();layout();applyCam(true);});
+el("btnAgain").addEventListener("click",function(){finEl.hidden=true;finOn=false;setBeat(0);});
+dockAgain.addEventListener("click",function(){dockAgain.hidden=true;finOn=false;setBeat(0);});
+/* beat 0 drag cue: visual-only fingertip trail, no text, rides the existing cue dwell/stop logic */
+var dragCue=document.createElement("div");dragCue.className="dragCue";dragCue.hidden=true;
+dragCue.innerHTML='<div class="swipe"><span class="ghost g3"></span><span class="ghost g2"></span><span class="ghost g1"></span><span class="tip"></span></div>';
+document.body.appendChild(dragCue);
+(function dragCueTick(){requestAnimationFrame(dragCueTick);
+  var show=beat===0&&window.__cue&&window.__cue.on&&!sheetOpen;
+  if(!show){dragCue.hidden=true;return;}
+  var b=window.__rainbow.bounds()[7],sr=stage.getBoundingClientRect();
+  if(!b||!isFinite(b.x)||!isFinite(b.y)||b.z>=1){dragCue.hidden=true;return;}
+  dragCue.hidden=false;
+  dragCue.style.left=(b.x+sr.left-11)+"px";dragCue.style.top=(b.y+sr.top+34)+"px";
+})();
 var startBeat=parseInt(Q.get("beat")||"0",10);
 setBeat(Math.min(NC-1,Math.max(0,isNaN(startBeat)?0:startBeat)),true);
 if(Q.get("auto")==="1"){dragAcc=9;discovered=true;
@@ -933,10 +1024,64 @@ if(Q.get("auto")==="1"){dragAcc=9;discovered=true;
 requestAnimationFrame(frame);
 if(FREEZE)setTimeout(function(){renderer.render(scene,camera);},80);
 
+
+/* ---------- three-beat cue: premise alone -> cue after dwell -> stop on first interaction ---------- */
+window.__cue = { on: false, fade: 0 };
+{
+  const cueRing = document.createElement('div');
+  cueRing.className = 'cueRing3'; cueRing.hidden = true; document.body.appendChild(cueRing);
+  const CUE_DWELL = RM ? 900 : 1500, CUE_FADE = RM ? 400 : 600;
+  /* gate fix: the wait scales with the sentence, so a slow reader is not beaten by the ring */
+  const cueDelay = (q) => RM ? 1800 : Math.min(4600, Math.max(2200, 1000 + (q || '').length * 1000 / 26));
+  const CUE_TARGET = [7, 4, 3, 2, 1, 6]; /* beat -> __rainbow.bounds() index: arc, emitter, prism, drop, hero, sun */
+  let cueOnAt = Infinity, prevCueText = '', stoppedText = null, prevStep = -1, latchedR = 0, latchDX = 0, latchDY = 0;
+  new MutationObserver(() => { prevCueText = callout.textContent; stoppedText = null; cueOnAt = performance.now() + cueDelay(callout.textContent); window.__cue.on = false; window.__cue.fade = 0; cueRing.hidden = true; }).observe(callout, { childList: true, characterData: true, subtree: true });
+  const cueShowing = () => window.__cue.on || !cueRing.hidden;
+  function stopCue() { if (!cueShowing()) return; cueOnAt = Infinity; stoppedText = callout.textContent; cueRing.hidden = true; window.__cue.on = false; window.__cue.fade = 0; }
+  stage.addEventListener('pointerdown', stopCue, true);
+  addEventListener('keydown', function (e) { if (phase === 'action' && e.key.indexOf('Arrow') === 0) stopCue(); }, true);
+  function cueTick() {
+    requestAnimationFrame(cueTick);
+    const ct = callout.textContent;
+    if (ct !== prevCueText) { prevCueText = ct; cueOnAt = performance.now() + cueDelay(callout.textContent); }
+    if (beat !== prevStep) { prevStep = beat; stoppedText = null; cueOnAt = performance.now() + cueDelay(callout.textContent); }
+    const past = performance.now() >= cueOnAt;
+    const gateOk = !btnNext.classList.contains('not-ready');
+    let need = beat <= 5 && !gateOk && stoppedText !== ct && !sheetOpen;
+    need = need && ct.trim().length > 0;
+    const rad = (Math.min(120, innerWidth * 0.4) - 6) / 2.28;
+    window.__cue.on = need && past;
+    callout.classList.toggle('muted', window.__cue.on);
+    window.__cue.fade = window.__cue.on ? Math.min(1, (performance.now() - cueOnAt) / CUE_FADE) : 0;
+    if (!window.__cue.on) { cueRing.hidden = true; return; }
+    const b = window.__rainbow.bounds()[CUE_TARGET[beat]];
+    const sr = stage.getBoundingClientRect();
+    let pos = b && isFinite(b.x) && isFinite(b.y) && b.z < 1 ? { x: b.x + sr.left, y: b.y + sr.top } : null;
+    if (!pos) { cueRing.hidden = true; return; }
+    if (cueRing.hidden) {
+      latchedR = Math.min(rad, (pos.x - sr.left - 20) / 1.14, (sr.right - 20 - pos.x) / 1.14, (pos.y - sr.top - 20) / 1.14, (sr.bottom - 20 - pos.y) / 1.14);
+      if (latchedR < 26) {
+        latchedR = 26;
+        latchDX = Math.max(sr.left + 20 + 26 * 1.14, Math.min(sr.right - 20 - 26 * 1.14, pos.x)) - pos.x;
+        latchDY = Math.max(sr.top + 20 + 26 * 1.14, Math.min(sr.bottom - 20 - 26 * 1.14, pos.y)) - pos.y;
+      } else { latchDX = 0; latchDY = 0; }
+    }
+    const rr = latchedR;
+    pos = { x: pos.x + latchDX, y: pos.y + latchDY };
+    pos = { x: Math.max(sr.left + 20 + rr * 1.14, Math.min(sr.right - 20 - rr * 1.14, pos.x)), y: Math.max(sr.top + 20 + rr * 1.14, Math.min(sr.bottom - 20 - rr * 1.14, pos.y)) };
+    cueRing.hidden = false;
+    cueRing.style.opacity = window.__cue.fade;
+    cueRing.style.left = pos.x + 'px'; cueRing.style.top = pos.y + 'px';
+    cueRing.style.width = (rr * 2) + 'px'; cueRing.style.height = (rr * 2) + 'px';
+  }
+  requestAnimationFrame(cueTick);
+}
+
 window.__rainbow={
   setBeat:function(i){setBeat(i,true);},
-  state:function(){return{beat:beat,phase:phase,dragAcc:dragAcc,discovered:discovered,canNext:canNext(),heroAngle:heroAngle(),sunEl:sunEl,beamAng:beamAng,prismAng:prismAng,dropH:dropH,viewYaw:viewYaw,sweetHold:sweetHold,action:!!action,memory:renderer.info.memory};},
-  bounds:function(){camera.updateMatrixWorld();return[eyeDot,heroBall,drop,prism,emitter,card].map(function(o){var v=new THREE.Vector3();o.getWorldPosition(v);v.project(camera);return{x:(v.x+1)/2*stage.clientWidth,y:(1-v.y)/2*stage.clientHeight,z:v.z};});},
+  state:function(){return{beat:beat,phase:phase,dragAcc:dragAcc,discovered:discovered,canNext:canNext(),heroAngle:heroAngle(),sunEl:sunEl,beamAng:beamAng,prismAng:prismAng,dropH:dropH,viewYaw:viewYaw,sweetHold:sweetHold,memory:renderer.info.memory};},
+  bounds:function(){camera.updateMatrixWorld();return[eyeDot,heroBall,drop,prism,emitter,card,sunGroup,arcMain].map(function(o){var v=new THREE.Vector3();o.getWorldPosition(v);v.project(camera);return{x:(v.x+1)/2*stage.clientWidth,y:(1-v.y)/2*stage.clientHeight,z:v.z};});},
+  sfx:function(){return Sfx.isOn()},muted:function(){return Sfx.isMuted()},
   force:function(){dragAcc=9;discovered=true;
     if(beat===4){hero.position.set(1.2,EYE.y+Math.sin(THREE.MathUtils.degToRad(41))*9,EYE.z-Math.cos(THREE.MathUtils.degToRad(41))*9);bandReveal();}
     showDone();refreshNext();}
