@@ -536,9 +536,9 @@ function updateWood(time, idle) {
 const $ = (id) => document.getElementById(id);
 const callout = $('callout'), calloutText = $('calloutText'), btnNext = $('btnNext'), nextLabel = $('nextLabel'), btnBack = $('btnBack'), btnReset = $('btnReset'), btnInfo = $('btnInfo'), veil = $('veil'), dotsEl = $('dots');
 /* guide layer: spotlight on the one control, plain-words nudge when idle or lost */
-const hintEl = $('hint'); let nudgeT = 0;
-function showHint(msg) { hintEl.textContent = msg; hintEl.classList.add('show'); }
-function hideHint() { hintEl.classList.remove('show'); }
+const hintEl = $('hint'); let nudgeT = 0, hintClearT = 0;
+function showHint(msg) { clearTimeout(hintClearT); hintEl.textContent = msg; hintEl.classList.add('show'); }
+function hideHint() { hintEl.classList.remove('show'); clearTimeout(hintClearT); hintClearT = setTimeout(() => { hintEl.textContent = ''; }, 400); }
 function pokeButton() { if (!reduced && btnNext.animate) btnNext.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.045)' }, { transform: 'scale(1)' }], { duration: 550, iterations: 2 }); }
 function armNudge() { clearTimeout(nudgeT); nudgeT = setTimeout(() => { if (!done && !busy) { showHint('Press \u201C' + BEATS[cur].label + '\u201D below'); pokeButton(); } }, 7000); }
 BEATS.forEach(() => dotsEl.appendChild(document.createElement('i')));
@@ -554,7 +554,7 @@ function refreshUI(instant) {
   setCaption((done || revealed) ? b.post : b.pre, instant);
   const last = cur === BEATS.length - 1;
   nextLabel.textContent = !done ? b.label : last ? 'Start again' : 'Next';
-  btnNext.disabled = false; btnNext.classList.toggle('ghost', busy); btnBack.disabled = busy || (cur === 0 && !done);
+  btnNext.disabled = false; btnNext.classList.toggle('ghost', busy); btnBack.hidden = busy || (cur === 0 && !done);
   btnNext.classList.toggle('cue', !done && !busy);
   hideHint(); armNudge();
   [...dotsEl.children].forEach((d, i) => { d.className = i < cur || (i === cur && done) ? 'done' : ''; if (i === cur) d.className = 'now'; d.setAttribute('aria-label', 'step ' + (i + 1) + ' of ' + BEATS.length); if (i === cur) d.setAttribute('aria-current', 'step'); else d.removeAttribute('aria-current'); });
@@ -602,7 +602,7 @@ btnBack.addEventListener('click', () => {
   if (done) goTo(cur, 0);
   else if (cur > 0) goTo(cur - 1, 1);
 });
-btnReset.addEventListener('click', () => { if (!busy || acting) { acting = false; busy = false; goTo(0, 0); } });
+btnReset.addEventListener('click', () => { sheet.hidden = true; if (!busy || acting) { acting = false; busy = false; goTo(0, 0); } });
 const sheet = $('sheet');
 btnInfo.addEventListener('click', () => { sheet.hidden = false; });
 $('btnCloseSheet').addEventListener('click', () => { sheet.hidden = true; });

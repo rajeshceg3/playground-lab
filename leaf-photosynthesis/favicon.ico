@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>A Leaf Makes Food From Light</title>
+<meta name="description" content="An immersive 3D playground: shrink into a leaf, follow one carbon atom from the air, and watch it become wood.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="stage" aria-label="3D playground of the inside of a leaf"></div>
+<div id="veil"></div>
+
+<header id="hud">
+  <div id="wordmark">A Leaf Makes Food</div>
+  <nav id="corner" aria-label="Quiet controls">
+    <button id="btnBack" class="pill" aria-label="Back one step" hidden>&larr;</button>
+    <button id="btnInfo" class="pill" aria-label="About this playground">i</button>
+  </nav>
+</header>
+
+<div id="legend" class="off" aria-hidden="true">
+  <span><i style="background:#474b57"></i>carbon</span>
+  <span><i style="background:#e0523f"></i>oxygen</span>
+  <span><i style="background:#f7f3e8;border:1px solid #b9a67f"></i>hydrogen</span>
+  <span><i style="background:#ffc93c"></i>one carbon we follow</span>
+</div>
+
+<div id="scrim"></div>
+<footer id="dock">
+  <div id="hint" role="status"></div>
+  <div id="callout" aria-live="polite"><span id="calloutText"></span></div>
+  <div id="dots" aria-hidden="true"></div>
+  <button id="btnNext"><span id="nextLabel">Next</span></button>
+</footer>
+
+<div id="sheet" hidden>
+  <div id="sheetCard" role="dialog" aria-modal="true" aria-label="About">
+    <h2>About this playground</h2>
+    <p>A tree can gain tons of wood in its life, yet the soil it grows in hardly shrinks.
+       Most of that wood is carbon the leaves take from the air as carbon dioxide, joined
+       with parts of water, using the energy of sunlight. That job is called photosynthesis.</p>
+    <h3>Where the pictures stretch the truth</h3>
+    <p class="honest">The leaf is cut open and drawn far bigger than real, and its parts are not to scale.
+       Air bits, water and sugar are drawn as big atoms so you can see them; real ones are far too small
+       to see, and there are countless of them. Atom colors follow one code throughout: grey carbon, red
+       oxygen, white hydrogen, and one carbon is painted gold so you can follow its journey. The soil
+       dropping a little is exaggerated: in the classic experiment it lost about 2 ounces out of 200
+       pounds. Real photosynthesis is many small steps inside a chloroplast, shown here in three
+       simplified beats: light is caught, water is split, then sugar is assembled. The oxygen that leaves comes from the water, not the
+       carbon dioxide. Real leaves carry water up and sugar down in two separate sets of tubes. Young green stems make a little sugar too, but trunks and roots mostly cannot. The classic experiment: a 5 pound willow shoot grew to about 169 pounds in five years while the soil lost about 2 ounces.</p>
+    <h3>References</h3>
+    <p class="refs">
+      <a href="https://askabiologist.asu.edu/recipe-plant-growth" target="_blank" rel="noopener">Arizona State University: Where does a plant's mass come from</a><br>
+      <a href="https://msu-prod.dotcmscloud.com/news/where_do_trees_get_their_mass_from" target="_blank" rel="noopener">Michigan State University Extension: Where do trees get their mass</a><br>
+      <a href="https://faculty.csbsju.edu/ssaupe/biol115/van_helmont.htm" target="_blank" rel="noopener">CSB/SJU: van Helmont's willow experiment</a><br>
+      <a href="https://openstax.org/books/concepts-biology/pages/5-1-overview-of-photosynthesis" target="_blank" rel="noopener">OpenStax (Rice University): Overview of photosynthesis</a><br>
+      <a href="https://openstax.org/books/concepts-biology/pages/5-2-the-light-dependent-reactions-of-photosynthesis" target="_blank" rel="noopener">OpenStax: The light-dependent reactions</a><br>
+      <a href="https://www.nasa.gov/stem-content/stemonstrations-photosynthesis/" target="_blank" rel="noopener">NASA: STEMonstrations, Photosynthesis</a>
+    </p>
+    <h3>Settings</h3>
+    <div id="settings">
+      <button id="btnReset" class="rowbtn" aria-label="Start over">Start over</button>
+    </div>
+    <button id="btnCloseSheet">Close</button>
+  </div>
+</div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

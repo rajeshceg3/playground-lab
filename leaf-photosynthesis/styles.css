@@ -116,3 +116,9 @@ html, body {
   #hint { transition: none; }
   #btnNext.cue { animation: none; box-shadow: 0 3px 0 var(--amber-deep), 0 10px 24px rgba(120,80,20,.3), 0 0 0 3px rgba(255,201,60,.85); }
 }
+
+/* Settings live in the About sheet; the step screen carries one instruction and one control. */
+#btnBack[hidden] { display: none !important; }
+#settings { display: grid; gap: 8px; margin: 6px 0 0; }
+.rowbtn { width: 100%; min-height: 48px; border-radius: 12px; border: 1px solid var(--pill-border); background: transparent; color: var(--ink); font-size: 15px; font-weight: 600; text-align: left; padding: 0 14px; cursor: pointer; }
+.rowbtn:active { box-shadow: inset 0 0 0 2px var(--pill-border); }
