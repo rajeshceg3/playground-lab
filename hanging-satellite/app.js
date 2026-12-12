@@ -428,14 +428,19 @@ function clearCueVisuals() {
 }
 function poke() { idleT = 0; }
 function bumpCue(level) {
-  if (REDUCED || (!cueObj && !cueDial)) return;
+  if (!cueObj && !cueDial) return;
   cueLevel = Math.max(cueLevel, level);
 }
+/* the reading-time floor: a timer knows how long the sentence is, observation does not */
+const cueDelay = (q) => REDUCED ? 1800 : Math.min(4600, Math.max(2200, 1000 + (q || '').length * 1000 / 26));
 function updateCue(dt, t) {
-  if (REDUCED || (!cueObj && !cueDial)) return;
+  if (!cueObj && !cueDial) return;
+  /* an answered step gets no cue: nothing points at work already done */
+  if (gateDone[stepIx] || (STEPS[stepIx] && STEPS[stepIx].startsDone)) { clearCueVisuals(); return; }
   idleT += dt;
-  if (idleT > 9) cueLevel = Math.max(cueLevel, 2);
-  else if (idleT > 3.5) cueLevel = Math.max(cueLevel, 1);
+  const floor = Math.max(3.5, cueDelay(calloutEl.textContent) / 1000);
+  if (idleT > floor + 5.5) cueLevel = Math.max(cueLevel, 2);
+  else if (idleT > floor) cueLevel = Math.max(cueLevel, 1);
   if (cueLevel < 1) { clearCueVisuals(); return; }
   if (cueDial) {
     dialKnob.classList.toggle('cue1', cueLevel === 1);
@@ -445,16 +450,16 @@ function updateCue(dt, t) {
   const p = cueObj.getWorldPosition(new THREE.Vector3());
   cueGlow.visible = true;
   cueGlow.position.copy(p);
-  const breathe = 1 + 0.16 * Math.sin(t * 2.6);
+  const breathe = REDUCED ? 1 : 1 + 0.16 * Math.sin(t * 2.6);
   const k = cueLevel === 2 ? 1.3 : 1;
   cueGlow.scale.setScalar(cueBase * breathe * k);
-  cueGlow.material.opacity = 0.55 + 0.3 * Math.sin(t * 2.6);
+  cueGlow.material.opacity = REDUCED ? 0.75 : 0.55 + 0.3 * Math.sin(t * 2.6);
   if (cueLevel === 2) {
     cueRing.visible = true;
-    const ph = (t % 1.2) / 1.2;
+    const ph = REDUCED ? 0.45 : (t % 1.2) / 1.2;
     cueRing.position.copy(p);
-    cueRing.scale.setScalar(cueBase * (1.1 + ph * 1.6));
-    cueRing.material.opacity = (1 - ph) * 0.85;
+    cueRing.scale.setScalar(cueBase * (REDUCED ? 1.9 : (1.1 + ph * 1.6)));
+    cueRing.material.opacity = REDUCED ? 0.85 : (1 - ph) * 0.85;
   } else cueRing.visible = false;
 }
 let camInit = false;
@@ -513,7 +518,7 @@ const throw_ = {
     mountain.visible = true; ball.visible = true;
     resetBall();
     if (gateDone[0] && this.loop) ball.position.copy(this.loop[this.loop.length - 1]);
-    setCue(ball, false, 0.45);
+    setCue(gateDone[0] ? null : ball, false, 0.45);
     setCallout(gateDone[0] ? 'Fast enough: it keeps missing the ground. That falling-around is an orbit.' : 'Things we throw come back down. How could we keep this ball up?');
     moveCamera(camPosFor(frameDist(1.32), 0.3), new THREE.Vector3(0, -0.22, 0));
   },

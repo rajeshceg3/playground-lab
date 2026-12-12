@@ -98,7 +98,6 @@ html, body {
   pointer-events: none;
 }
 #dock > * { pointer-events: auto; }
-#dock #callout, #dock 
 #callout {
   min-height: 44px;
   display: flex; align-items: flex-end; justify-content: center;
