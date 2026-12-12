@@ -14,18 +14,24 @@
 <body>
 <div id="stage" aria-label="3D bridge playground"></div>
 <header id="hud"><div id="wordmark">The Strong Shape</div><nav id="corner" aria-label="Quiet controls">
-<button id="btnBack" class="pill not-ready" inert aria-hidden="true" aria-label="Back one step" disabled>←</button>
+<button id="btnBack" class="pill not-ready" inert aria-hidden="true" aria-label="Back one step">←</button>
 <button id="btnReset" class="pill not-ready" inert aria-hidden="true" aria-label="Start over">↺</button>
-<button id="btnMotion" class="pill" aria-label="Switch to still view">Ⅱ</button>
-<button id="btnPalette" class="pill" aria-label="Switch to Dark palette">Dark</button>
+<button id="btnPalette" class="pill" aria-label="Switch to Dark palette" aria-pressed="false">&#9790;</button>
 <button id="btnInfo" class="pill" aria-label="About this playground">i</button>
+<button id="btnSound" class="pill" aria-label="Turn sound off" aria-pressed="true">&#128266;</button>
 </nav></header>
-<footer id="dock"><div id="callout" aria-live="polite"></div><div id="statusRow"><div id="dots" aria-hidden="true"></div><div id="hint"></div></div><button id="btnNext"><span id="nextLabel">Lay the plank</span></button></footer>
+<footer id="dock"><div id="callout" aria-live="polite"></div><div id="statusRow"><div id="dots" aria-hidden="true"></div><div id="hint"></div><button id="dockAgain" type="button" hidden>play again</button></div><button id="btnNext"><span id="nextLabel">Lay the plank</span></button>
+<div id="finaleDone" hidden>
+  <p id="finaleNote">Beam, truss, arch, cable. Every shape earned its crossing.</p>
+  <button id="btnDone" type="button">All done</button>
+  <button id="btnAgain" type="button">play it again</button>
+</div></footer>
 <div id="sheet" hidden><div id="sheetCard" role="dialog" aria-modal="true" aria-labelledby="aboutTitle">
 <h2 id="aboutTitle">How a shape carries a road</h2>
-<p>The road needs a path for its load to reach the ground. A beam bends between its supports. A truss uses connected triangles, an arch pushes into supports at its ends, and a suspension bridge hangs its road from cables, towers and anchors.</p>
-<p>The square and triangle use ideal turning joints and fixed-length bars. A triangle cannot change shape without a bar bending or stretching. Real members and connections can still bend, buckle or fail.</p>
-<p>This is a shape demonstration, not an engineering calculation. Bending is exaggerated. Material, span, beam depth, joints and bracing all matter. The same car is an illustrative load, not a measured test. The arch is assembled without the temporary supports that real construction may need.</p>
+<p>Every load needs a path to the ground: beams bend between supports, trusses use joined triangles, arches push into their end supports, suspension bridges hang the road from cables, towers and anchors.</p>
+<p>The square and triangle use ideal turning joints and fixed-length bars; a triangle holds shape unless a bar bends or stretches. Real members and connections can still bend, buckle or fail.</p>
+<p>This is a shape demonstration, not an engineering calculation: bending is exaggerated, the car shows load without measuring it, and material, span, beam depth, joints and bracing all matter. The arch skips the temporary supports real construction may need.</p>
 <h3>References</h3><p class="refs"><a href="https://www.pbs.org/wgbh/buildingbig/bridge/basics.html" target="_blank" rel="noopener">PBS: bridge basics</a><br><a href="https://en.wikipedia.org/wiki/Truss" target="_blank" rel="noopener">Trusses and their members</a><br><a href="https://en.wikipedia.org/wiki/Arch_bridge" target="_blank" rel="noopener">Arch supports and load paths</a><br><a href="https://en.wikipedia.org/wiki/Suspension_bridge" target="_blank" rel="noopener">Suspension cables, hangers and anchors</a></p>
-<button id="btnCloseSheet">Close</button></div></div>
+<div class="sheetBtnRow"><button id="btnMotionSheet" type="button">Pause the motion</button>
+<button id="btnCloseSheet">Close</button></div></div></div>
 </body></html>
