@@ -1,1376 +1,998 @@
 import * as THREE from "three";
-import { questions, transfer, createLesson, reduceLesson } from "./learning.js";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { STEPS, createJourney, reduce } from "./learning.js";
 
-/* ---------- tiny spring tween ---------- */
-const springs = [];
-function spring(obj, key, to, { stiffness = 55, damping = 9 } = {}) {
-  if (reducedMotion) {
-    obj[key] = to;
-    return;
-  }
-  let s = springs.find((e) => e.obj === obj && e.key === key);
-  if (!s) {
-    s = { obj, key, v: 0 };
-    springs.push(s);
-  }
-  s.to = to;
-  s.stiffness = stiffness;
-  s.damping = damping;
-}
-function stepSprings(dt) {
-  for (let i = springs.length - 1; i >= 0; i--) {
-    const s = springs[i];
-    const x = s.obj[s.key];
-    const F = -s.stiffness * (x - s.to) - s.damping * s.v;
-    s.v += F * dt;
-    s.obj[s.key] = x + s.v * dt;
-    if (Math.abs(s.v) < 0.0004 && Math.abs(s.obj[s.key] - s.to) < 0.0004) {
-      s.obj[s.key] = s.to;
-      springs.splice(i, 1);
-    }
-  }
-}
-const lerp = (a, b, t) => a + (b - a) * t;
-const motionQuery = matchMedia("(prefers-reduced-motion: reduce)");
-let reducedMotion = motionQuery.matches;
-motionQuery.addEventListener("change", e => { reducedMotion = e.matches; });
+/* ---------------- palette: warm workshop, drawn in ink ---------------- */
+const LIGHT = {
+  paper: "#FAF1DF", ground: "#E8D3AE", ink: "#33241C",
+  clay: "#D2603F", clayDark: "#B04A31", brass: "#CE8F45", brassDark: "#9C6526",
+  steel: "#9E9484", steelLight: "#DCD3C2", gold: "#E7B24A", teal: "#487D88",
+  inlet: "#3F9C6B", exhaust: "#8468A6", fuel: "#E8863C", copper: "#B5713A",
+  wood: "#C79A67", woodDark: "#A87B4C", air: "#8FC3E0", smoke: "#B0A091", heat: "#FF8A3D",
+};
+const DARK = {
+  paper: "#211E1B", ground: "#2E2A26", ink: "#F6EADA",
+  clay: "#E4795A", clayDark: "#C25C41", brass: "#DBA25B", brassDark: "#B07C3C",
+  steel: "#B0A693", steelLight: "#E6DDCC", gold: "#F0C264", teal: "#6FA6B0",
+  inlet: "#5CB884", exhaust: "#A08AC2", fuel: "#F29A50", copper: "#C98450",
+  wood: "#8A6A47", woodDark: "#6F5236", air: "#9BCDE8", smoke: "#8E8175", heat: "#FF9A52",
+};
+let PAL = { ...LIGHT };
+const dark = () => document.documentElement.dataset.theme === "dark";
 
-/* ---------- renderer ---------- */
 const canvas = document.getElementById("engine");
-const renderer = new THREE.WebGLRenderer({
-  canvas,
-  antialias: true,
-  alpha: false,
-});
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.02;
+
 const scene = new THREE.Scene();
-scene.background = new THREE.Color("#f7eedd");
-const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
-camera.position.set(4.1, 3.1, 7.8);
+scene.background = new THREE.Color(PAL.paper);
+const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 120);
 
-const hemi = new THREE.HemisphereLight(0xfff8ec, 0xe6cba6, 1.2);
+/* ---------------- lights: one warm key, cool fill, warm rim ---------------- */
+const hemi = new THREE.HemisphereLight(0xFFF6E8, 0xD9B98C, 0.85);
 scene.add(hemi);
-const sun = new THREE.DirectionalLight(0xffffff, 1.1);
-sun.position.set(4, 8, 5);
-sun.castShadow = true;
-sun.shadow.mapSize.set(1024, 1024);
-Object.assign(sun.shadow.camera, { left: -5, right: 5, top: 7, bottom: -3, near: 0.5, far: 20 });
-sun.shadow.normalBias = 0.035;
-sun.shadow.bias = -0.0005;
-scene.add(sun);
+const key = new THREE.DirectionalLight(0xFFF0D2, 2.35);
+key.position.set(4.5, 8.5, 6);
+key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048);
+key.shadow.camera.left = -4; key.shadow.camera.right = 4;
+key.shadow.camera.top = 5; key.shadow.camera.bottom = -2;
+key.shadow.camera.near = 1; key.shadow.camera.far = 24;
+key.shadow.bias = -0.0012; key.shadow.radius = 3.2;
+scene.add(key);
+const fill = new THREE.DirectionalLight(0xD6E8F6, 0.75);
+fill.position.set(-6, 3.5, 3.5);
+scene.add(fill);
+const rim = new THREE.DirectionalLight(0xFFD9A8, 1.1);
+rim.position.set(-3.5, 5.5, -6);
+scene.add(rim);
 
-const controls = new OrbitControls(camera, canvas);
-controls.target.set(0, 2, 0);
-controls.enablePan = false;
-controls.enableDamping = !reducedMotion;
-controls.dampingFactor = 0.1;
-controls.minPolarAngle = 0.4;
-controls.maxPolarAngle = 1.65;
-controls.autoRotate = false;
-const stage = document.getElementById("model-stage");
-let stageSize = { w: 1, h: 1 };
-let fittedDistance = 9;
-let teachingBounds = null;
-function fitCamera() {
-  // Consume any leftover orbit inertia before restoring the canonical pose.
-  const damping = controls.enableDamping;
-  controls.enableDamping = false;
-  controls.update();
-  controls.enableDamping = damping;
-  const r = canvas.getBoundingClientRect();
-  if(r.width <= 0 || r.height <= 0)return;
-  stageSize = { w: r.width, h: r.height };
-  renderer.setSize(r.width, r.height, false);
-  camera.aspect = r.width / r.height;
-  camera.updateProjectionMatrix();
-  const center = new THREE.Vector3(0, 2.05, 0),
-    dir = new THREE.Vector3(7.2, 2.0, 6.8).normalize();
-  camera.position.copy(center).addScaledVector(dir, 10);
-  camera.lookAt(center);
-  camera.updateMatrixWorld(true);
-  const inv = camera.quaternion.clone().invert(),
-    ty = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)),
-    tx = ty * camera.aspect;
-  let d = 0;
-  const points = teachingBounds || [new THREE.Vector3(-1.7, 0, -1.1), new THREE.Vector3(1.7, 4.6, 1.1)];
-  for (const point of points) {
-    const v = point.clone().sub(center).applyQuaternion(inv);
-    d = Math.max(d, v.z + Math.max(Math.abs(v.x) / tx, Math.abs(v.y) / ty));
-  }
-  fittedDistance = d * 1.04;
-  controls.target.copy(center);
-  camera.position.copy(center).addScaledVector(dir, fittedDistance);
-  controls.minDistance = fittedDistance * 0.5;
-  controls.maxDistance = fittedDistance * 1.8;
-  controls.update();
-}
-new ResizeObserver(fitCamera).observe(stage);
-/* soft ground blob - a paper shadow */
-const blob = new THREE.Mesh(
-  new THREE.CircleGeometry(3.1, 40),
-  new THREE.MeshBasicMaterial({
-    color: "#e4d3b6",
-    transparent: true,
-    opacity: 0.26,
-  }),
-);
-blob.rotation.x = -Math.PI / 2;
-blob.position.y = -0.02;
-scene.add(blob);
-const contactShadow = new THREE.Mesh(new THREE.PlaneGeometry(40, 40),
-  new THREE.ShadowMaterial({ opacity: 0.18 }));
-contactShadow.rotation.x = -Math.PI / 2;
-contactShadow.position.y = -0.01;
-contactShadow.receiveShadow = true;
-scene.add(contactShadow);
-
-/* ---------- ink helpers ---------- */
-const INK = "#33241c";
-/* hand-inked outline: inverted hull with a fixed, per-part wobble */
-function inkify(mesh, thickness = 1.03) {
-  const hull = new THREE.Mesh(
-    mesh.geometry,
-    new THREE.MeshBasicMaterial({
-      color: INK,
-      side: THREE.BackSide,
-      transparent: true,
-    }),
-  );
-  hull.scale.setScalar(thickness);
-  hull.rotation.set(
-    (Math.random() - 0.5) * 0.02,
-    (Math.random() - 0.5) * 0.02,
-    (Math.random() - 0.5) * 0.02,
-  );
+/* ---------------- helpers ---------------- */
+const M = (color, o = {}) =>
+  new THREE.MeshStandardMaterial({ color, roughness: o.rough ?? 0.62, metalness: o.metal ?? 0.05, ...o });
+function ink(mesh, t = 1.05) {
+  const hull = new THREE.Mesh(mesh.geometry, new THREE.MeshBasicMaterial({ color: PAL.ink, side: THREE.BackSide }));
+  hull.scale.setScalar(t);
   hull.raycast = () => {};
+  hull.userData.hull = true;
   mesh.add(hull);
   return hull;
 }
-/* wireframe ghost for x-ray mode: ink edges, barely-there paper fill */
-function ghostify(mesh) {
-  const edges = new THREE.LineSegments(
-    new THREE.EdgesGeometry(mesh.geometry, 24),
-    new THREE.LineBasicMaterial({ color: INK, transparent: true, opacity: 0 }),
-  );
-  edges.raycast = () => {};
-  mesh.add(edges);
-  return edges;
+function rb(w, h, d, r, mat) {
+  const m = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 3, r), mat);
+  m.castShadow = true; m.receiveShadow = true;
+  return m;
 }
-const toon3 = (() => {
-  const c = document.createElement("canvas");
-  c.width = 3;
-  c.height = 1;
-  const g = c.getContext("2d");
-  g.fillStyle = "#8a8a8a";
-  g.fillRect(0, 0, 1, 1);
-  g.fillStyle = "#c8c8c8";
-  g.fillRect(1, 0, 1, 1);
-  g.fillStyle = "#ffffff";
-  g.fillRect(2, 0, 1, 1);
-  const t = new THREE.CanvasTexture(c);
-  t.minFilter = t.magFilter = THREE.NearestFilter;
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
-})();
-const clay = (color) =>
-  new THREE.MeshToonMaterial({ color, gradientMap: toon3 });
+function cyl(rt, rB, h, seg, mat) {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rB, h, seg), mat);
+  m.castShadow = true; m.receiveShadow = true;
+  return m;
+}
+function lathe(pts, seg, mat) {
+  const m = new THREE.Mesh(new THREE.LatheGeometry(pts.map((p) => new THREE.Vector2(p[0], p[1])), seg), mat);
+  m.castShadow = true; m.receiveShadow = true;
+  return m;
+}
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
-/* ---------- the engine (a friendly toy, drawn in ink) ---------- */
+/* ---------------- the bench: one slab, warm wood ---------------- */
+const bench = new THREE.Group();
+scene.add(bench);
+const slab = rb(3.7, 0.24, 2.5, 0.12, M(PAL.wood, { rough: 0.86 }));
+slab.position.y = -0.12;
+bench.add(slab);
+const slabTop = rb(3.6, 0.05, 2.4, 0.1, M("#D8AD79", { rough: 0.9 }));
+slabTop.position.y = 0.0;
+bench.add(slabTop);
+/* wood grain: a few quiet ink lines drawn on the top face */
+for (let i = 0; i < 7; i++) {
+  const g = new THREE.BufferGeometry().setFromPoints(
+    Array.from({ length: 26 }, (_, k) => {
+      const x = -1.7 + (k / 25) * 3.4;
+      return V(x, 0.028, -1.0 + i * 0.34 + Math.sin(k * 0.6 + i) * 0.03);
+    }),
+  );
+  const l = new THREE.Line(g, new THREE.LineBasicMaterial({ color: PAL.woodDark, transparent: true, opacity: 0.35 }));
+  bench.add(l);
+}
+/* soft pool of shadow under the bench */
+const poolTex = (() => {
+  const c = document.createElement("canvas"); c.width = c.height = 256;
+  const g = c.getContext("2d");
+  const rg = g.createRadialGradient(128, 128, 10, 128, 128, 126);
+  rg.addColorStop(0, "rgba(120,84,48,.42)"); rg.addColorStop(0.55, "rgba(120,84,48,.16)"); rg.addColorStop(1, "rgba(120,84,48,0)");
+  g.fillStyle = rg; g.fillRect(0, 0, 256, 256);
+  return new THREE.CanvasTexture(c);
+})();
+const pool = new THREE.Mesh(new THREE.PlaneGeometry(6.2, 4.6), new THREE.MeshBasicMaterial({ map: poolTex, transparent: true, depthWrite: false }));
+pool.rotation.x = -Math.PI / 2; pool.position.y = -0.25;
+scene.add(pool);
+
+/* ---------------- the engine ---------------- */
 const engine = new THREE.Group();
 scene.add(engine);
+const CRANK_Y = 1.05, R = 0.36, L = 1.35;
 
-/* block (the engine's body) */
-const block = new THREE.Mesh(
-  new RoundedBoxGeometry(2.6, 0.85, 2, 5, 0.3),
-  clay("#e8735a"),
-);
-block.position.y = 0.42;
-engine.add(block);
-
-/* cylinder shell (the piston's home) */
-const shell = new THREE.Mesh(
-  new THREE.CylinderGeometry(
-    0.78,
-    0.78,
-    2.1,
-    48,
-    1,
-    true,
-    Math.PI / 3,
-    (Math.PI * 4) / 3,
-  ),
-  new THREE.MeshToonMaterial({
-    color: "#aebfca",
-    gradientMap: toon3,
-    transparent: true,
-    opacity: 0.15,
-    side: THREE.DoubleSide,
-  }),
-);
-shell.position.y = 2.25;
-engine.add(shell);
-
-/* piston */
-const piston = new THREE.Mesh(
-  new THREE.CylinderGeometry(0.62, 0.62, 0.72, 36),
-  clay("#7fb3d5"),
-);
-piston.position.y = 2.6;
-engine.add(piston);
-
-/* Ring grooves, crown bowl and wrist pin distinguish a piston from a can.
-   Schematic details, not the specification of a particular engine. */
-for (const y of [0.2, 0.29]) {
-  const ring = new THREE.Mesh(
-    new THREE.TorusGeometry(0.625, 0.028, 8, 48),
-    clay("#496c80"),
-  );
-  ring.rotation.x = Math.PI / 2;
-  ring.position.y = y;
-  piston.add(ring);
+/* crankcase: an open section, so the crank and rod can be seen working */
+const caseMat = M(PAL.clay, { rough: 0.55 });
+const CASE_H = 1.1, CASE_Y = 1.02;
+for (const x of [-0.76, 0.76]) {
+  const wall = rb(0.2, CASE_H, 1.24, 0.07, caseMat);
+  wall.position.set(x, CASE_Y, 0); engine.add(wall);
 }
-const bowl = new THREE.Mesh(
-  new THREE.CylinderGeometry(0.27, 0.23, 0.018, 32),
-  clay("#496c80"),
-);
-bowl.position.y = 0.367;
-piston.add(bowl);
-const wrist = new THREE.Mesh(
-  new THREE.CylinderGeometry(0.095, 0.095, 1.32, 20),
-  clay("#d6dde0"),
-);
-wrist.rotation.z = Math.PI / 2;
-piston.add(wrist);
-inkify(wrist, 1.045);
-
-/* Rear half of the head: an explicit teaching section, not a transparent lid. */
-const head = new THREE.Mesh(
-  new RoundedBoxGeometry(2.2, 0.7, 0.74, 4, 0.12),
-  clay("#c78837"),
-);
-head.position.set(0, 3.62, -0.48);
-engine.add(head);
-
-/* valves: intake + exhaust */
-const valveIn = new THREE.Mesh(
-  new THREE.CylinderGeometry(0.095, 0.095, 0.9, 24),
-  clay("#49986d"),
-);
-valveIn.position.set(-0.62, 3.75, 0.22);
-engine.add(valveIn);
-const valveOut = new THREE.Mesh(
-  new THREE.CylinderGeometry(0.095, 0.095, 0.9, 24),
-  clay("#8b72a6"),
-);
-valveOut.position.set(0.62, 3.75, 0.22);
-engine.add(valveOut);
-
-/* Poppet faces meet the underside of the head; visible springs above it. */
-for (const [v, color] of [
-  [valveIn, "#7dcfa0"],
-  [valveOut, "#9a8fb8"],
-]) {
-  const face = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.255, 0.28, 0.10, 32),
-    clay(color),
-  );
-  face.position.y = -0.43;
-  v.add(face);
-  inkify(face, 1.04);
-  const points = Array.from({ length: 97 }, (_, i) => {
-    const a = (i / 96) * Math.PI * 10;
-    return new THREE.Vector3(
-      Math.cos(a) * 0.15,
-      0.13 + (i / 96) * 0.3,
-      Math.sin(a) * 0.15,
-    );
-  });
-  const coil = new THREE.Mesh(
-    new THREE.TubeGeometry(
-      new THREE.CatmullRomCurve3(points),
-      96,
-      0.029,
-      6,
-      false,
-    ),
-    clay("#665b51"),
-  );
-  v.add(coil);
-}
-/* Cooling fins and bolts articulate the cylinder head, without new UI. */
-for (const y of [-0.15, 0.04, 0.23]) {
-  const fin = new THREE.Mesh(
-    new RoundedBoxGeometry(2.3, 0.065, 0.82, 2, 0.025),
-    clay("#8e592d"),
-  );
-  fin.position.y = y;
-  fin.userData.fin = true;
-  head.add(fin);
-}
-for (const x of [-0.88, 0.88])
-  for (const z of [-0.22, 0.22]) {
-    const bolt = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.075, 0.075, 0.08, 6),
-      clay("#766652"),
-    );
-    bolt.position.set(x, 0.39, z);
-    head.add(bolt);
-  }
-
-/* fuel injector */
-const injector = new THREE.Mesh(
-  new THREE.CylinderGeometry(0.17, 0.23, 1.0, 24),
-  clay("#f0924c"),
-);
-injector.position.set(0, 3.98, -0.08);
-injector.rotation.x = 0.18;
-const nozzle = new THREE.Mesh(
-  new THREE.CylinderGeometry(0.075, 0.035, 0.26, 20),
-  clay("#665b51"),
-);
-nozzle.position.y = -0.6;
-injector.add(nozzle);
-for (const y of [0.14, 0.31]) {
-  const collar = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.18, 0.18, 0.09, 6),
-    clay("#d77937"),
-  );
-  collar.position.y = y;
-  injector.add(collar);
-}
-engine.add(injector);
-
-/* crankshaft + rod */
-const crank = new THREE.Group();
-const crankAxle = new THREE.Mesh(
-  new THREE.CylinderGeometry(0.22, 0.22, 2.2, 20),
-  clay("#725035"),
-);
-crankAxle.rotation.z = Math.PI / 2;
-crank.add(crankAxle);
-/* The crank axle, eccentric journal and rod all share the X axis.
-   The rod joins the journal to the wrist pin with constant length. */
-const crankWeb = new THREE.Mesh(
-  new RoundedBoxGeometry(0.16, 0.74, 0.52, 3, 0.07),
-  clay("#e8b64c"),
-);
-crankWeb.position.set(-0.2, 0.16, 0);
-crank.add(crankWeb);
-const crankWeb2 = crankWeb.clone();
-crankWeb2.material = crankWeb.material.clone();
-crankWeb2.position.x = 0.2;
-crank.add(crankWeb2);
-const journal = new THREE.Mesh(
-  new THREE.CylinderGeometry(0.105, 0.105, 0.56, 24),
-  clay("#aab6bd"),
-);
-journal.rotation.z = Math.PI / 2;
-journal.position.y = 0.35;
-crank.add(journal);
-const flywheel = new THREE.Mesh(
-  new THREE.CylinderGeometry(0.68, 0.68, 0.18, 48),
-  clay("#648c92"),
-);
-flywheel.rotation.z = Math.PI / 2;
-flywheel.position.x = -1.1;
-crank.add(flywheel);
-inkify(flywheel, 1.025);
+const backWallCase = rb(1.52, CASE_H, 0.2, 0.07, caseMat);
+backWallCase.position.set(0, CASE_Y, -0.52); engine.add(backWallCase);
+const caseFloor = rb(1.72, 0.18, 1.24, 0.06, M(PAL.clayDark, { rough: 0.62 }));
+caseFloor.position.set(0, 0.5, 0); engine.add(caseFloor);
+const deckTop = rb(1.62, 0.1, 1.26, 0.04, M("#6F5B49", { rough: 0.62, metal: 0.15 }));
+deckTop.position.y = 1.64; engine.add(deckTop);
+const sump = rb(1.3, 0.24, 0.94, 0.08, M(PAL.clayDark, { rough: 0.62 })); sump.position.y = 0.34; engine.add(sump);
+const foot = rb(1.92, 0.12, 1.36, 0.05, M(PAL.clayDark, { rough: 0.7 })); foot.position.y = 0.19; engine.add(foot);
+/* bearing cover on the far side, bolt heads round it */
+const cover = cyl(0.34, 0.34, 0.1, 32, M(PAL.brass, { rough: 0.5, metal: 0.25 }));
+cover.rotation.z = Math.PI / 2; cover.position.set(-0.88, CRANK_Y, 0); engine.add(cover);
 for (let i = 0; i < 6; i++) {
-  const hole = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.08, 0.08, 0.19, 16),
-    clay("#35565e"),
-  );
+  const b = cyl(0.04, 0.04, 0.06, 6, M(PAL.brassDark, { metal: 0.3 }));
+  b.rotation.z = Math.PI / 2;
+  b.position.set(-0.92, CRANK_Y + Math.cos((i * Math.PI) / 3) * 0.26, Math.sin((i * Math.PI) / 3) * 0.26);
+  engine.add(b);
+}
+/* cast ribs down the outside of the walls */
+for (const x of [-0.87, 0.87]) for (let i = 0; i < 3; i++) {
+  const rib = rb(0.05, 0.86, 0.09, 0.02, M(PAL.clayDark, { rough: 0.7 }));
+  rib.position.set(x, CASE_Y, -0.36 + i * 0.34); engine.add(rib);
+}
+[backWallCase, caseFloor, deckTop, sump, foot, cover].forEach((m) => ink(m, 1.035));
+
+/* crankshaft: axle, webs, journal, counterweights */
+const crank = new THREE.Group(); engine.add(crank);
+crank.position.set(0, CRANK_Y, 0);
+const axle = cyl(0.14, 0.14, 2.3, 24, M(PAL.steel, { rough: 0.42, metal: 0.35 }));
+axle.rotation.z = Math.PI / 2; crank.add(axle);
+for (const x of [-0.24, 0.24]) {
+  const web = rb(0.15, 0.92, 0.42, 0.09, M(PAL.gold, { rough: 0.48, metal: 0.2 }));
+  web.position.set(x, 0.12, 0); crank.add(web);
+  const cw = cyl(0.23, 0.23, 0.13, 24, M(PAL.gold, { rough: 0.45, metal: 0.25 }));
+  cw.rotation.z = Math.PI / 2; cw.position.set(x, -0.3, 0); crank.add(cw);
+}
+const journal = cyl(0.1, 0.1, 0.5, 20, M(PAL.steelLight, { rough: 0.3, metal: 0.5 }));
+journal.rotation.z = Math.PI / 2; journal.position.set(0, R, 0); crank.add(journal);
+
+/* flywheel with lightening holes and a starting peg */
+const flywheel = new THREE.Group();
+flywheel.position.set(0.98, CRANK_Y, 0);
+engine.add(flywheel);
+const wheel = cyl(0.66, 0.66, 0.16, 56, M(PAL.teal, { rough: 0.5, metal: 0.15 }));
+wheel.rotation.z = Math.PI / 2; flywheel.add(wheel);
+const hub = cyl(0.2, 0.2, 0.24, 24, M(PAL.brass, { rough: 0.45, metal: 0.3 }));
+hub.rotation.z = Math.PI / 2; flywheel.add(hub);
+for (let i = 0; i < 6; i++) {
+  const hole = cyl(0.095, 0.095, 0.18, 20, M(PAL.ink, { rough: 0.9 }));
   hole.rotation.z = Math.PI / 2;
-  hole.position.set(
-    -1.105,
-    Math.cos((i * Math.PI) / 3) * 0.45,
-    Math.sin((i * Math.PI) / 3) * 0.45,
-  );
-  crank.add(hole);
+  hole.position.set(0, Math.cos((i * Math.PI) / 3) * 0.42, Math.sin((i * Math.PI) / 3) * 0.42);
+  flywheel.add(hole);
 }
-crank.position.y = 1.0;
-engine.add(crank);
-const rod = new THREE.Mesh(
-  new THREE.CylinderGeometry(0.09, 0.09, 1, 16),
-  clay("#7e9aa8"),
-);
-engine.add(rod);
-const rodEnds = [];
-for (const radius of [0.15, 0.115]) {
-  const bearing = new THREE.Mesh(
-    new THREE.TorusGeometry(radius, 0.055, 8, 24),
-    clay("#aab6bd"),
-  );
-  bearing.rotation.y = Math.PI / 2;
-  engine.add(bearing);
-  rodEnds.push(bearing);
-  inkify(bearing, 1.035);
+const peg = cyl(0.06, 0.06, 0.2, 14, M(PAL.brass, { rough: 0.4, metal: 0.4 }));
+peg.rotation.z = Math.PI / 2; peg.position.set(0.14, 0.5, 0); flywheel.add(peg);
+const rimRing = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.07, 10, 56), M(PAL.teal, { rough: 0.45, metal: 0.2 }));
+rimRing.rotation.y = Math.PI / 2; flywheel.add(rimRing);
+[slab, wheel, rimRing].forEach((m) => ink(m, 1.03));
+
+/* ---------------- barrel: drawn as a cutaway so the piston is visible ---------------- */
+const BAR_TOP = 3.1, BAR_BOT = 1.72, BAR_H = BAR_TOP - BAR_BOT, BAR_MID = (BAR_TOP + BAR_BOT) / 2;
+const GAP = 0.28 * Math.PI;                  // the front window
+const ARC = Math.PI * 2 - GAP * 2;
+const barrelMat = M(PAL.brass, { rough: 0.55, side: THREE.DoubleSide });
+const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, BAR_H, 56, 1, true, GAP, ARC), barrelMat);
+barrel.position.y = BAR_MID; barrel.castShadow = true; barrel.receiveShadow = true; engine.add(barrel);
+const bore = new THREE.Mesh(new THREE.CylinderGeometry(0.53, 0.53, BAR_H, 56, 1, true, GAP, ARC), M('#6B6054', { rough: 0.55, metal: 0.2, side: THREE.DoubleSide }));
+bore.position.y = BAR_MID; engine.add(bore);
+/* the window itself: a soft glass panel, so the barrel still reads as one round part */
+const glassMat = new THREE.MeshPhysicalMaterial({ color: "#DCEEF5", transparent: true, opacity: 0.26, roughness: 0.08, metalness: 0, side: THREE.DoubleSide, depthWrite: false });
+const windowPane = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, BAR_H - 0.02, 24, 1, true, -GAP, GAP * 2), glassMat);
+windowPane.position.y = BAR_MID; engine.add(windowPane);
+/* cooling fins wrap the whole barrel now */
+for (let i = 0; i < 6; i++) {
+  const fin = new THREE.Mesh(new THREE.CylinderGeometry(0.655, 0.655, 0.045, 56), M(PAL.brassDark, { rough: 0.55, metal: 0.12 }));
+  fin.position.y = 1.86 + i * 0.24; fin.castShadow = true; fin.receiveShadow = true; engine.add(fin);
 }
-const CRANK_R = 0.35,
-  ROD_L = 1.25;
-function linkage(angle, exploded = false) {
-  const pin = new THREE.Vector3(
-    0,
-    crank.position.y + CRANK_R * Math.cos(angle),
-    CRANK_R * Math.sin(angle),
-  );
-  const wrist = new THREE.Vector3(
-    0,
-    exploded ? pin.y + ROD_L : piston.position.y,
-    0,
-  );
-  crank.rotation.x = angle;
-  rod.position.copy(pin).add(wrist).multiplyScalar(0.5);
-  const vector = wrist.clone().sub(pin);
-  rod.scale.y = vector.length();
-  rod.quaternion.setFromUnitVectors(
-    new THREE.Vector3(0, 1, 0),
-    vector.normalize(),
-  );
-  rodEnds[0].position.copy(pin);
-  rodEnds[1].position.copy(wrist);
+/* inked edges of the cut, so the opening reads as a drawn section */
+const edgeMat = new THREE.LineBasicMaterial({ color: PAL.ink, transparent: true, opacity: 0.85 });
+for (const y of [BAR_TOP, BAR_BOT]) {
+  const pts = Array.from({ length: 41 }, (_, k) => {
+    const a = GAP + (k / 40) * ARC;
+    return V(Math.sin(a) * 0.6, y, Math.cos(a) * 0.6);
+  });
+  engine.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), edgeMat));
 }
-linkage(0);
+for (const a of [GAP, GAP + ARC]) {
+  engine.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([V(Math.sin(a) * 0.6, BAR_BOT, Math.cos(a) * 0.6), V(Math.sin(a) * 0.6, BAR_TOP, Math.cos(a) * 0.6)]), edgeMat));
+}
 
-/* ink every solid part; ghost edges on the exterior for x-ray */
-[piston, valveIn, valveOut, injector, rod].forEach((m) => inkify(m, 1.045));
-const hulls = new Map();
-[block, head, shell].forEach((m) => hulls.set(m, inkify(m, 1.03)));
-crankAxle.rotation.set(0, 0, 0);
-inkify(crankAxle, 1.05);
-crankAxle.rotation.z = Math.PI / 2;
-inkify(crankWeb, 1.06);
-inkify(crankWeb2, 1.06);
-inkify(journal, 1.035);
-hulls.get(shell).material.opacity = 0;
-const ghosts = new Map();
-[block, head, shell].forEach((m) => ghosts.set(m, ghostify(m)));
-ghosts.get(shell).material.color.set("#789baa");
-ghosts.get(shell).material.opacity = 0.42;
+/* ---------------- cylinder head: a cutaway box carrying the two valves ---------------- */
+const head = new THREE.Group(); engine.add(head);
+const headMat = M("#B4763A", { rough: 0.56 });
+const deck = rb(1.32, 0.12, 1.16, 0.06, headMat); deck.position.y = BAR_TOP + 0.04; head.add(deck);
+const wallL = rb(0.24, 0.5, 1.16, 0.11, headMat.clone()); wallL.position.set(-0.54, BAR_TOP + 0.35, 0); head.add(wallL);
+const wallR = rb(0.24, 0.5, 1.16, 0.11, headMat.clone()); wallR.position.set(0.54, BAR_TOP + 0.35, 0); head.add(wallR);
+const backWall = rb(1.34, 0.5, 0.22, 0.08, headMat); backWall.position.set(0, BAR_TOP + 0.35, -0.47); head.add(backWall);
+const headGlass = new THREE.Mesh(new THREE.PlaneGeometry(1.06, 0.46), glassMat);
+headGlass.position.set(0, BAR_TOP + 0.35, 0.47); head.add(headGlass);
+const topPlate = rb(1.24, 0.13, 1.18, 0.07, M("#9C6428", { rough: 0.55 })); topPlate.position.y = BAR_TOP + 0.66; head.add(topPlate);
 
-/* Contact shadows give the inked clay a quiet sense of depth. */
-engine.traverse((m) => {
-  if (m.isMesh && !m.material.transparent) {
-    m.castShadow = true;
-    m.receiveShadow = true;
-  }
-});
-/* Schematic arrows expose the two motions without adding text over the model. */
-const pistonMotion = new THREE.ArrowHelper(new THREE.Vector3(0, -1, 0),
-  new THREE.Vector3(1.10, 2.8, 0.18), 0.62, 0x285f7c, 0.18, 0.13);
-engine.add(pistonMotion);
-pistonMotion.visible = false;
-const crankMotion = new THREE.Group();
-const arc = new THREE.Mesh(new THREE.TorusGeometry(0.84, 0.025, 8, 48, Math.PI * 1.6),
-  new THREE.MeshBasicMaterial({ color: "#9c572d" }));
-arc.rotation.y = Math.PI / 2;
-crankMotion.add(arc);
-const arcTip = new THREE.Mesh(new THREE.ConeGeometry(0.10, 0.22, 12),
-  new THREE.MeshBasicMaterial({ color: "#9c572d" }));
-const end = Math.PI * 1.6;
-arcTip.position.set(0, Math.sin(end) * 0.84, -Math.cos(end) * 0.84);
-arcTip.rotation.x = end;
-crankMotion.add(arcTip);
-crankMotion.position.set(-1.23, 1, 0);
-engine.add(crankMotion);
-crankMotion.visible = false;
+[deck, backWall, topPlate].forEach((m) => ink(m, 1.03));
 
-/* The chamber occupies only the space above the piston crown.
-   Warmth is a teaching cue, not a simulated temperature. */
-const boomMat = new THREE.MeshBasicMaterial({
-  color: "#ff9d3c",
-  transparent: true,
-  opacity: 0,
-});
-const boom = new THREE.Mesh(
-  new THREE.CylinderGeometry(0.68, 0.68, 1, 32),
-  boomMat,
-);
-engine.add(boom);
-const spray = makeSpray();
-function makeSpray() {
+/* valves: poppet face, stem, coil spring, guide boss */
+function makeValve(x, color) {
   const g = new THREE.Group();
-  for (let i = 0; i < 5; i++) {
-    const bead = new THREE.Mesh(
-      new THREE.SphereGeometry(0.025, 8, 6),
-      new THREE.MeshBasicMaterial({
-        color: "#d76e25",
-        transparent: true,
-        opacity: 0,
-      }),
-    );
-    g.add(bead);
-  }
-  engine.add(g);
+  const stem = cyl(0.04, 0.04, 0.46, 14, M(PAL.steelLight, { rough: 0.35, metal: 0.5 }));
+  stem.position.y = 0.23; g.add(stem);
+  const face = lathe([[0, 0], [0.1, 0.0], [0.17, 0.05], [0.2, 0.1], [0.11, 0.13], [0.04, 0.13], [0, 0.13]], 32, M(color, { rough: 0.4 }));
+  face.position.y = -0.04; g.add(face);
+  g.userData.face = face;
+  g.userData.loud = color;
+  const pts = Array.from({ length: 109 }, (_, i) => {
+    const a = (i / 108) * Math.PI * 7;
+    return V(Math.cos(a) * 0.085, 0.16 + (i / 108) * 0.22, Math.sin(a) * 0.085);
+  });
+  const spring = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 108, 0.017, 6, false), M(PAL.steel, { rough: 0.4, metal: 0.45 }));
+  spring.castShadow = true; g.add(spring);
+  const cap = cyl(0.075, 0.06, 0.05, 16, M(PAL.steelLight, { rough: 0.35, metal: 0.5 }));
+  cap.position.y = 0.42; g.add(cap);
+  g.position.set(x, BAR_TOP + 0.1, 0);
+  head.add(g);
   return g;
 }
+const valveIn = makeValve(-0.32, PAL.inlet);
+const valveOut = makeValve(0.32, PAL.exhaust);
 
-/* air + smoke particles */
-function makeDots(color, n) {
-  const g = new THREE.SphereGeometry(0.09, 8, 8);
-  const m = new THREE.MeshBasicMaterial({
-    color,
-    transparent: true,
-    opacity: 0,
-  });
-  const grp = new THREE.Group();
-  for (let i = 0; i < n; i++) {
-    const d = new THREE.Mesh(g, m.clone());
-    grp.add(d);
-  }
-  scene.add(grp);
-  return grp;
-}
-const airDots = makeDots("#7fb3d5", 6);
-const smokeDots = makeDots("#a89e90", 6);
+/* injector: body, collar, nozzle, and a copper fuel line to a filter can */
+const injector = new THREE.Group();
+injector.position.set(0, BAR_TOP - 0.04, -0.04);
+head.add(injector);
+const injBody = lathe([[0, 0], [0.075, 0], [0.085, 0.05], [0.095, 0.1], [0.085, 0.3], [0.055, 0.36], [0.04, 0.44], [0, 0.44]], 24, M('#8C6A55', { rough: 0.4, metal: 0.35 }));
+injBody.position.y = 0.36; injector.add(injBody);
+const nozzle = cyl(0.042, 0.024, 0.22, 16, M(PAL.steelLight, { rough: 0.3, metal: 0.55 }));
+nozzle.position.y = 0.22; injector.add(nozzle);
+const collar = cyl(0.11, 0.11, 0.06, 8, M(PAL.fuel, { rough: 0.45, metal: 0.2 }));
+collar.position.y = 0.46; injector.add(collar);
+ink(injBody, 1.05);
 
-/* ---------- parts registry ---------- */
-/* xray:true = exterior (ghosts in x-ray); label = leader-line note in x-ray */
-const PARTS = [
-  {
-    mesh: piston,
-    name: "Piston",
-    text: "A little elevator. It rides up and down all day long.",
-    out: 1.7,
-    label: "piston",
-    anchor: new THREE.Vector3(0.62, 0.2, 0),
-  },
-  {
-    mesh: shell,
-    name: "Cylinder",
-    text: "The piston's home. All the action happens in here.",
-    out: 1.0,
-    xray: true,
-  },
-  {
-    mesh: injector,
-    name: "Fuel Injector",
-    text: "A tiny spray can. It spritzes fuel into the hot air.",
-    out: 2.0,
-    label: "fuel injector",
-    anchor: new THREE.Vector3(0.2, 0.5, 0.15),
-  },
-  {
-    mesh: crank,
-    name: "Crankshaft",
-    text: "The spinner. It turns up-and-down into round-and-round.",
-    out: -0.35,
-    label: "crankshaft",
-    anchor: new THREE.Vector3(0.3, -0.1, 0),
-  },
-  {
-    mesh: valveIn,
-    name: "Valves",
-    text: "Little doors. One lets air in, one lets smoke out.",
-    out: 1.8,
-    label: "air door in",
-    anchor: new THREE.Vector3(-0.1, 0.5, 0),
-  },
-  {
-    mesh: valveOut,
-    name: "Valves",
-    text: "Little doors. One lets air in, one lets smoke out.",
-    out: 1.8,
-    label: "smoke door out",
-    anchor: new THREE.Vector3(0.1, 0.5, 0),
-  },
-  {
-    mesh: head,
-    name: "Cylinder Head",
-    text: "The lid on top. It keeps all the squeezing inside.",
-    out: 1.5,
-    xray: true,
-  },
-  {
-    mesh: block,
-    name: "Engine Block",
-    text: "The strong base. The whole engine sits on it.",
-    out: 0,
-    xray: true,
-  },
-];
-PARTS.forEach((p) => {
-  p.home = p.mesh.position.y;
-  p.mesh.userData.part = p;
-});
-PARTS.push({
-  mesh: rod,
-  name: "Connecting Rod",
-  text: "This jointed arm joins the piston pin to the offset crank pin. Watch it tilt as the crank turns.",
-  out: 0,
-  label: "connecting rod",
-  anchor: new THREE.Vector3(0, -0.08, 0),
-  home: rod.position.y,
-});
-rod.userData.part = PARTS[PARTS.length - 1];
-const pickMeshes = PARTS.map((p) => p.mesh).concat([
-  crankAxle,
-  crankWeb,
-  crankWeb2,
-  journal,
-  flywheel,
+/* intake tract and exhaust stub: the two props that make it read as a real engine */
+const intake = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
+  V(-0.32, BAR_TOP + 0.48, -0.12), V(-0.6, BAR_TOP + 0.44, -0.34), V(-0.84, BAR_TOP + 0.3, -0.56), V(-0.9, BAR_TOP + 0.2, -0.62),
+]), 48, 0.075, 12, false), M(PAL.steel, { rough: 0.45, metal: 0.35 }));
+intake.castShadow = true; engine.add(intake);
+const airBox = cyl(0.2, 0.2, 0.1, 24, M(PAL.teal, { rough: 0.5, metal: 0.2 }));
+airBox.rotation.z = Math.PI / 2; airBox.position.set(-0.92, BAR_TOP + 0.18, -0.62); engine.add(airBox);
+const exhaustPipe = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
+  V(0.32, BAR_TOP + 0.48, -0.1), V(0.62, BAR_TOP + 0.44, -0.34), V(0.74, BAR_TOP + 0.02, -0.5), V(0.74, BAR_TOP - 0.34, -0.52),
+]), 48, 0.06, 12, false), M("#7C6A5C", { rough: 0.55, metal: 0.3 }));
+exhaustPipe.castShadow = true; engine.add(exhaustPipe);
+const filter = cyl(0.14, 0.14, 0.34, 20, M(PAL.copper, { rough: 0.45, metal: 0.25 }));
+filter.position.set(0.62, 2.36, -0.72); engine.add(filter);
+ink(filter, 1.05);
+const linePts = new THREE.CatmullRomCurve3([
+  V(0, BAR_TOP + 0.6, -0.1), V(0.04, BAR_TOP + 0.74, -0.3), V(0.34, 3.62, -0.66),
+  V(0.66, 3.1, -0.76), V(0.64, 2.62, -0.74),
 ]);
-crankAxle.userData.part = PARTS[3];
-crankWeb.userData.part = PARTS[3];
-crankWeb2.userData.part = PARTS[3];
-journal.userData.part = PARTS[3];
-flywheel.userData.part = PARTS[3];
+const fuelLine = new THREE.Mesh(new THREE.TubeGeometry(linePts, 64, 0.028, 8, false), M(PAL.copper, { rough: 0.4, metal: 0.35 }));
+fuelLine.castShadow = true; engine.add(fuelLine);
 
-function setXrayTargets(on) {
-  for (const [mesh, edges] of ghosts) {
-    spring(edges.material, "opacity", on ? 0.65 : mesh === shell ? 0.42 : 0, {
-      stiffness: 40,
-      damping: 10,
-    });
-    spring(mesh.material, "opacity", mesh === shell ? (on ? 0.09 : 0.15) : on ? 0.38 : 1, {
-      stiffness: 40,
-      damping: 10,
-    });
-    mesh.children.forEach((child) => {
-      if (child.isMesh && child !== hulls.get(mesh)) {
-        if (!child.material.transparent) {
-          child.material.transparent = true;
-          child.material.needsUpdate = true;
-        }
-        spring(child.material, "opacity", on ? 0.38 : 1, {
-          stiffness: 40,
-          damping: 10,
-        });
-      }
-    });
-    /* turning transparency on after first compile needs a shader rebuild,
-       or the opacity spring is silently ignored (block/head stayed solid) */
-    if (!mesh.material.transparent) {
-      mesh.material.transparent = true;
-      mesh.material.needsUpdate = true;
-    }
-    /* the ink hull is a second opaque skin: fade it too, or x-ray shows a
-       dark inverted shell where the part was */
-    const hull = hulls.get(mesh);
-    if (hull)
-      spring(hull.material, "opacity", mesh === shell ? 0 : on ? 0.24 : 1, {
-        stiffness: 40,
-        damping: 10,
-      });
+/* The mobile head plate ends at the deck. Keep the full lower assembly
+   on the squeeze, the whole cycle and the desktop plate. */
+const underDeck = engine.children.filter((o) => o === crank || o === flywheel || (o !== deckTop && o.position.y > 0 && o.position.y < deckTop.position.y));
+
+/* ---------------- piston, rings, wrist pin ---------------- */
+const piston = new THREE.Group(); engine.add(piston);
+const skirt = cyl(0.5, 0.5, 0.56, 40, M('#BDB2A1', { rough: 0.34, metal: 0.35 }));
+piston.add(skirt);
+const crown = cyl(0.44, 0.5, 0.12, 40, M('#DED4C2', { rough: 0.3, metal: 0.4 }));
+crown.position.y = 0.32; piston.add(crown);
+const crownRim = new THREE.Mesh(new THREE.TorusGeometry(0.47, 0.028, 8, 40), M(PAL.steelLight, { rough: 0.3, metal: 0.4 }));
+crownRim.rotation.x = Math.PI / 2; crownRim.position.y = 0.37; piston.add(crownRim);
+for (const y of [0.22, 0.15, 0.08]) {
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.503, 0.022, 8, 40), M("#4A4036", { rough: 0.5, metal: 0.4 }));
+  ring.rotation.x = Math.PI / 2; ring.position.y = y; piston.add(ring);
+}
+const pin = cyl(0.07, 0.07, 1.02, 16, M(PAL.steelLight, { rough: 0.3, metal: 0.5 }));
+pin.rotation.z = Math.PI / 2; pin.position.y = -0.06; piston.add(pin);
+ink(skirt, 1.035);
+
+/* ---------------- connecting rod: small end, shank, big end ---------------- */
+const rod = new THREE.Group(); engine.add(rod);
+const shank = rb(0.16, 1, 0.22, 0.07, M(PAL.steel, { rough: 0.4, metal: 0.35 }));
+rod.add(shank);
+const bigEnd = new THREE.Mesh(new THREE.TorusGeometry(0.155, 0.06, 10, 28), M(PAL.steelLight, { rough: 0.34, metal: 0.45 }));
+bigEnd.rotation.y = Math.PI / 2; bigEnd.position.y = -0.5; rod.add(bigEnd);
+const smallEnd = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.05, 10, 24), M(PAL.steelLight, { rough: 0.34, metal: 0.45 }));
+smallEnd.rotation.y = Math.PI / 2; smallEnd.position.y = 0.5; rod.add(smallEnd);
+
+/* ---------------- particles: air, spray, smoke, heat ---------------- */
+function dots(color, n, size) {
+  const g = new THREE.Group(); const geo = new THREE.SphereGeometry(size, 8, 6);
+  for (let i = 0; i < n; i++) {
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0, depthWrite: false }));
+    m.userData.seed = i; g.add(m);
+  }
+  engine.add(g); return g;
+}
+const airDots = dots(PAL.air, 12, 0.12);
+const smokeDots = dots(PAL.smoke, 10, 0.13);
+const sprayDots = dots(PAL.fuel, 7, 0.04);
+const heat = new THREE.Mesh(new THREE.SphereGeometry(0.42, 24, 18), new THREE.MeshBasicMaterial({ color: PAL.heat, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
+engine.add(heat);
+const flash = new THREE.PointLight(0xFFB259, 0, 6, 2);
+engine.add(flash);
+
+/* ---------------- props on the bench ---------------- */
+const oilCan = new THREE.Group();
+oilCan.position.set(1.42, 0.03, 0.95); oilCan.rotation.y = -0.5; engine.add(oilCan);
+const canBody = cyl(0.2, 0.22, 0.32, 24, M(PAL.teal, { rough: 0.45, metal: 0.2 }));
+canBody.position.y = 0.16; oilCan.add(canBody);
+const canTop = cyl(0.07, 0.12, 0.09, 18, M(PAL.teal, { rough: 0.45, metal: 0.2 }));
+canTop.position.y = 0.36; oilCan.add(canTop);
+const spout = cyl(0.035, 0.05, 0.42, 12, M(PAL.steelLight, { rough: 0.35, metal: 0.5 }));
+spout.position.set(0.17, 0.4, 0); spout.rotation.z = -0.55; oilCan.add(spout);
+ink(canBody, 1.04);
+const wrench = new THREE.Group();
+wrench.position.set(-1.35, 0.05, 0.92); wrench.rotation.y = 0.6; engine.add(wrench);
+const handle = rb(0.11, 0.06, 0.78, 0.02, M(PAL.steel, { rough: 0.42, metal: 0.45 }));
+wrench.add(handle);
+for (const z of [-0.42, 0.42]) {
+  const jaw = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.04, 8, 20, Math.PI * 1.4), M(PAL.steel, { rough: 0.42, metal: 0.45 }));
+  jaw.rotation.x = Math.PI / 2; jaw.position.z = z; wrench.add(jaw);
+}
+
+/* ---------------- shared ink material (recoloured by theme) ---------------- */
+const inkMat = new THREE.MeshBasicMaterial({ color: PAL.ink, side: THREE.BackSide });
+scene.traverse((o) => {
+  if (o.userData.hull) { o.material.dispose(); o.material = inkMat; }
+});
+
+/* ---------------- camera ---------------- */
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.enablePan = false;
+controls.minPolarAngle = 0.55;
+controls.maxPolarAngle = Math.PI * 0.62;
+controls.rotateSpeed = 0.75;
+controls.zoomSpeed = 0.7;
+controls.target.set(0, 2.0, 0);
+const VIEW_DIR = V(0.3, 0.26, 1).normalize();
+let fitted = 9, userTouched = false;
+const stage = document.getElementById("stage");
+let stageSize = { w: 1, h: 1 };
+const bounds = new THREE.Box3().setFromObject(engine);
+bounds.expandByScalar(0.12);
+const centre = bounds.getCenter(V(0, 0, 0));
+function fitCamera() {
+  const size = bounds.getSize(new THREE.Vector3());
+  const vFov = (camera.fov * Math.PI) / 180;
+  const hFov = 2 * Math.atan(Math.tan(vFov / 2) * camera.aspect);
+  const distW = size.x / 2 / Math.tan(hFov / 2);
+  const distH = size.y / 2 / Math.tan(vFov / 2);
+  const dist = Math.max(distW, distH);
+  fitted = dist * 1.06;
+  controls.target.copy(centre);
+  camera.position.copy(centre).addScaledVector(VIEW_DIR, fitted);
+  controls.minDistance = 1.5;
+  controls.maxDistance = fitted * 1.7;
+  if (j.i === 0) TOP_FRAC = coverGapFrac();   /* captured on the cover, reused by every move frame */
+  controls.update();
+}
+function coverGapFrac() {
+  probeCam.aspect = camera.aspect;
+  probeCam.updateProjectionMatrix();
+  probeCam.position.copy(centre).addScaledVector(VIEW_DIR, fitted);
+  probeCam.up.set(0, 1, 0);
+  probeCam.lookAt(centre);
+  probeCam.updateMatrixWorld(true);
+  const v = new THREE.Vector3(centre.x, HEAD_TOP, centre.z).project(probeCam);
+  return Math.min(0.25, Math.max(0.01, (1 - v.y) / 2));
+}
+function resize() {
+  const r = canvas.getBoundingClientRect();
+  stageSize = { w: Math.max(1, r.width), h: Math.max(1, r.height) };
+  renderer.setSize(stageSize.w, stageSize.h, false);
+  camera.aspect = stageSize.w / stageSize.h;
+  camera.updateProjectionMatrix();
+}
+const HEAD_TOP = new THREE.Box3().setFromObject(head).max.y;
+let TOP_FRAC = 0.069;                /* set from the cover's own top gap, so a move frame pays the same paper at the top */
+const probeCam = camera.clone();
+function distForRadius(r) {
+  const vFov = (camera.fov * Math.PI) / 180;
+  const hFov = 2 * Math.atan(Math.tan(vFov / 2) * camera.aspect);
+  const half = Math.min(vFov, hFov) / 2;
+  return (r / Math.tan(half)) * 1.02;
+}
+function fracFor(ty, f, d) {
+  probeCam.aspect = camera.aspect;
+  probeCam.updateProjectionMatrix();
+  probeCam.position.set(f.p.x, ty, f.p.z).addScaledVector(VIEW_DIR, d);
+  probeCam.up.set(0, 1, 0);
+  probeCam.lookAt(f.p.x, ty, f.p.z);
+  probeCam.updateMatrixWorld(true);
+  const v = new THREE.Vector3(f.p.x, f.top, f.p.z).project(probeCam);
+  return (1 - v.y) / 2;
+}
+function anchorFocus(f) {
+  if (f.top == null) return;
+  const d = distForRadius(f.r);
+  let lo = f.p.y - 3.5, hi = f.p.y + 3.5;
+  const flo = fracFor(lo, f, d), fhi = fracFor(hi, f, d);
+  if (!(flo < fhi)) return;                 /* no monotone root: leave the target centred */
+  if (TOP_FRAC <= flo) { f.p.y = lo; return; }
+  if (TOP_FRAC >= fhi) { f.p.y = hi; return; }
+  for (let k = 0; k < 26; k++) {
+    const mid = (lo + hi) / 2;
+    if (fracFor(mid, f, d) < TOP_FRAC) lo = mid; else hi = mid;
+  }
+  f.p.y = (lo + hi) / 2;
+}
+/* Place two model landmarks at fixed positions in the paper plate. */
+const DECK_FRONT = V(0, deckTop.position.y - 0.05, 0.63);
+const VIEW_UP = V(0, 1, 0).addScaledVector(VIEW_DIR, -VIEW_DIR.y).normalize();
+function anchorHeadPlate(f) {
+  const headTop = V(f.p.x, f.top, f.p.z);
+  const row = (point, screenY) => {
+    const k = (1 - 2 * screenY) * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    const projected = VIEW_UP.clone().addScaledVector(VIEW_DIR, k);
+    return { y: projected.y, k, rhs: projected.dot(point.clone().sub(V(f.p.x, 0, f.p.z))) };
+  };
+  const top = row(headTop, TOP_FRAC), bottom = row(DECK_FRONT, 0.99);
+  const det = top.y * bottom.k - bottom.y * top.k;
+  if (Math.abs(det) < 1e-5) return;
+  const d = (top.y * bottom.rhs - bottom.y * top.rhs) / det;
+  if (d < distForRadius(f.r)) { anchorFocus(f); return; }
+  f.dist = d;
+  f.p.y = (top.rhs * bottom.k - bottom.rhs * top.k) / det;
+}
+function focusDistance() { return focus.dist ?? (focus.r ? distForRadius(focus.r) : fitted); }
+new ResizeObserver(() => { resize(); fitCamera(); focusFor(j.i); }).observe(stage);
+controls.addEventListener("start", () => { userTouched = true; });
+
+/* ---------------- pose ---------------- */
+let theta = 0, vin = 0, vout = 0, heatAmt = 0, sprayPhase = -1, leakPhase = -1, flow = 0;
+let headOpen = 0, headOpenWant = 0;
+const TOP_Y = BAR_TOP + 0.66, WALL_X = 0.54;
+function pinY(th) { const a = R * Math.sin(th); return CRANK_Y + R * Math.cos(th) + Math.sqrt(L * L - a * a); }
+function applyPose(th) {
+  crank.rotation.x = th;
+  flywheel.rotation.x = th;
+  const py = pinY(th);
+  piston.position.y = py + 0.06;
+  const pin = V(0, CRANK_Y + R * Math.cos(th), R * Math.sin(th));
+  const wrist = V(0, py, 0);
+  const dir = wrist.clone().sub(pin);
+  const len = dir.length();
+  rod.position.copy(pin).add(wrist).multiplyScalar(0.5);
+  rod.scale.set(1, len, 1);
+  rod.quaternion.setFromUnitVectors(V(0, 1, 0), dir.normalize());
+  valveIn.position.y = BAR_TOP + 0.2 - vin * 0.17;
+  valveOut.position.y = BAR_TOP + 0.2 - vout * 0.17;
+  const crownY = piston.position.y + 0.37;
+  const chamber = Math.max(0.06, BAR_TOP + 0.16 - crownY);
+  heat.position.set(0, crownY + chamber * 0.5, 0);
+  heat.scale.setScalar(Math.max(0.35, Math.min(1.25, chamber / 0.5)));
+  heat.material.opacity = heatAmt * 0.55;
+  heat.material.color.set(heatAmt > 0.55 ? PAL.heat : "#FFD79A");
+  wallR.position.x = WALL_X + headOpen * 0.3;
+  wallR.position.y = BAR_TOP + 0.35 + headOpen * 0.06;
+  wallL.position.x = -WALL_X - headOpen * 0.22;
+  topPlate.position.y = TOP_Y + headOpen * 0.22;
+  wallR.visible = wallL.visible = topPlate.visible = headOpen < 0.55;
+  intake.visible = airBox.visible = exhaustPipe.visible = headOpen < 0.55;
+  headGlass.material.opacity = 0.26 * (1 - headOpen);
+  headGlass.visible = headOpen < 0.6;
+}
+applyPose(0);
+
+/* ---------------- tween ---------------- */
+let anim = null;
+function tween(from, to, dur, opts = {}) {
+  anim = { t: 0, dur, from, to, ...opts };
+}
+function stepAnim(dt) {
+  if (!anim) return;
+  anim.t += dt;
+  const k = Math.min(1, anim.t / anim.dur);
+  const e = anim.ease ? anim.ease(k) : k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+  theta = anim.from + (anim.to - anim.from) * e;
+  if (anim.inlet !== undefined) vin = anim.inlet(k);
+  if (anim.exhaust !== undefined) vout = anim.exhaust(k);
+  if (anim.heat !== undefined) heatAmt = anim.heat(k);
+  applyPose(theta);
+  if (k >= 1) { const done = anim.onDone; anim = null; done && done(); }
+}
+
+/* ---------------- cue markers ---------------- */
+const cueRing = new THREE.Mesh(new THREE.TorusGeometry(0.44, 0.022, 8, 64), new THREE.MeshBasicMaterial({ color: "#D2603F", transparent: true, opacity: 0.9, depthWrite: false, depthTest: false }));
+cueRing.renderOrder = 20;
+scene.add(cueRing);
+const cueArc = new THREE.Group();
+const arc = new THREE.Mesh(new THREE.TorusGeometry(0.8, 0.042, 8, 64, Math.PI * 1.45), new THREE.MeshBasicMaterial({ color: "#D2603F", transparent: true, opacity: 0.9, depthWrite: false, depthTest: false }));
+arc.renderOrder = 20;
+cueArc.add(arc);
+const arcTip = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.2, 12), new THREE.MeshBasicMaterial({ color: "#D2603F", transparent: true, opacity: 0.9, depthWrite: false, depthTest: false }));
+arcTip.renderOrder = 20;
+const ae = Math.PI * 1.45;
+arcTip.position.set(Math.cos(ae) * 0.8, Math.sin(ae) * 0.8, 0);
+arcTip.rotation.z = ae - Math.PI / 2;
+cueArc.add(arcTip);
+cueArc.position.set(1.12, CRANK_Y, 0);
+cueArc.rotation.y = Math.PI / 2;
+scene.add(cueArc);
+const CUE = {
+  inlet: { kind: "tap", at: () => valveIn.userData.face.getWorldPosition(V(0, 0, 0)), r: 0.24 },
+  exhaust: { kind: "tap", at: () => valveOut.userData.face.getWorldPosition(V(0, 0, 0)), r: 0.24 },
+  injector: { kind: "tap", at: () => injector.getWorldPosition(V(0, 0, 0)).add(V(0, 0.3, 0)), r: 0.19 },
+  crank: { kind: "turn" },
+};
+function updateCue(t) {
+  const s = STEPS[j.i];
+  const show = !j.done && !j.running && s.act;
+  cueRing.visible = show && CUE[s.act]?.kind === "tap";
+  cueArc.visible = show && CUE[s.act]?.kind === "turn";
+  const pulse = 0.55 + Math.sin(t * 3.2) * 0.45;
+  if (cueRing.visible) {
+    const c = CUE[s.act];
+    cueRing.position.copy(c.at());
+    cueRing.scale.setScalar((c.r / 0.44) * (1 + Math.sin(t * 3.2) * 0.06));
+    cueRing.quaternion.copy(camera.quaternion);
+    cueRing.material.opacity = 0.35 + pulse * 0.5;
+  }
+  if (cueArc.visible) {
+    arc.material.opacity = 0.3 + pulse * 0.5;
+    arcTip.material.opacity = 0.3 + pulse * 0.5;
+    cueArc.scale.setScalar(1 + Math.sin(t * 3.2) * 0.04);
   }
 }
 
-/* One journey. Exploration never changes its place. */
+/* ---------------- the journey ---------------- */
+let j = createJourney();
 const $ = (id) => document.getElementById(id);
-let lesson = createLesson(),
-  exploring = false,
-  playing = false,
-  previewing = false,
-  moving = false,
-  cycleT = 0,
-  runUntil = 0,
-  curStroke = -1,
-  suspended = false,
-  selectedPart = 0,
-  limitsOpen = false;
-const STROKES = [
-  {
-    name: "Air in",
-    line: "Burning fuel needs air. The inlet valve, a small door, opens as the piston moves down and draws air in.",
-  },
-  {
-    name: "Squeeze",
-    line: "Diesel needs hot air to light its fuel. Both valves shut; the rising piston squeezes the trapped air, heating it: compression.",
-  },
-  {
-    name: "Power",
-    line: "The injector sprays fuel into hot air, where it burns. The gas expands and pushes down: the power stroke.",
-  },
-  {
-    name: "Exhaust",
-    line: "Used gas must leave before fresh air enters. The outlet, called the exhaust valve, opens while the rising piston pushes gas out.",
-  },
-];
-const descriptions = {
-  Piston:
-    "A moving surface can collect a push from hot gas. The piston slides inside the cylinder; its flat top is the crown and its joint pin is the wrist pin.",
-  Cylinder:
-    "Gas needs a space that can shrink and grow. The cylinder guides the piston and holds the gas above it; this drawing cuts one side open.",
-  "Fuel Injector":
-    "Fuel must meet the hot air at the right time. The injector makes a fine spray near the end of compression; heat lights it, without an electric spark.",
-  Crankshaft:
-    "A wheel needs rotation, not a straight push. The rod acts on a pin away from the crankshaft centre, so the shaft turns; the attached disc is the flywheel.",
-  "Cylinder Head":
-    "Squeezing needs a closed space. The cylinder head seals the top and carries the valves and injector; its front is cut away here.",
-  "Engine Block":
-    "Moving parts need a firm support. The block holds the cylinder and crankshaft in place; cooling and oil passages are left out of this drawing.",
-  "Connecting Rod":
-    "The piston slides straight, but the crank pin travels in a circle. The connecting rod has a joint at each end, so it can tilt between them.",
-};
-PARTS[4].name = "Inlet Valve";
-PARTS[5].name = "Exhaust Valve";
-descriptions["Inlet Valve"] =
-  "Air needs a way in, then it must stay trapped. The inlet valve is the door that opens for entry and shuts before squeezing.";
-descriptions["Exhaust Valve"] =
-  "Used gas needs a way out. The exhaust valve is the outlet door; it opens as the piston rises to clear the cylinder.";
-PARTS.forEach((p, i) => {
-  const o = document.createElement("option");
-  o.value = i;
-  o.textContent = p.name;
-  $("part-select").append(o);
-});
-const partLine = $("part-line"),
-  partAnchor = $("part-anchor");
-function projectPart() {
-  const show = exploring;
-  $("leaders").classList.toggle("on", show);
-  $("part-tag").hidden = !show;
-  if (!show) return;
-  const p = PARTS[selectedPart];
-  scene.updateMatrixWorld(true);
-  const box = new THREE.Box3().setFromObject(p.mesh);
-  const anchor = p.anchor
-    ? p.mesh.localToWorld(p.anchor.clone())
-    : box.getCenter(new THREE.Vector3());
-  anchor.clamp(box.min, box.max);
-  anchor.project(camera);
-  const x = (anchor.x * 0.5 + 0.5) * stageSize.w,
-    y = (-anchor.y * 0.5 + 0.5) * stageSize.h;
-  const onscreen =
-    anchor.z >= -1 &&
-    anchor.z <= 1 &&
-    x >= 0 &&
-    x <= stageSize.w &&
-    y >= 0 &&
-    y <= stageSize.h;
-  $("leaders").classList.toggle("on", onscreen);
-  $("part-tag").textContent =
-    p.name + (onscreen ? "" : " · reset view to locate");
-  const r = $("part-tag").getBoundingClientRect(),
-    s = stage.getBoundingClientRect(),
-    lx = r.left - s.left + r.width / 2,
-    ly = r.bottom - s.top;
-  $("leaders").setAttribute("viewBox", `0 0 ${stageSize.w} ${stageSize.h}`);
-  partLine.setAttribute("d", `M ${lx} ${ly} L ${x} ${y}`);
-  partAnchor.setAttribute("cx", x);
-  partAnchor.setAttribute("cy", y);
-}
-function highlight() {
-  for (const p of PARTS) {
-    if (p.mesh.material?.emissive) {
-      p.mesh.material.emissive.set(
-        exploring && PARTS[selectedPart] === p ? "#955022" : "#000000",
-      );
-      p.mesh.material.emissiveIntensity =
-        exploring && PARTS[selectedPart] === p ? 0.45 : 0;
-    }
-  }
-}
-function setPhase(action) {
-  lesson = reduceLesson(lesson, action);
-  render();
-  $("guide-content").scrollTop = 0;
-  if (["check", "checkTransfer"].includes(action.type)) {
-    $("feedback").classList.remove("answer-enter");
-    void $("feedback").offsetWidth;
-    $("feedback").classList.add("answer-enter");
-  }
-}
-// No scrolling/disclosure cue competes with the engine. Context is on demand.
-function updateScrollHint() {}
-function render() {
-  const ph = lesson.phase;
-  // Answer and playback phases are not competing drag zones.
-  controls.enabled = exploring || ph === 'orient' || ph === 'held';
-  document.body.dataset.activeZone = exploring ? 'picture' : ['predict','transfer','feedback','transferFeedback'].includes(ph) ? 'answer' : moving || playing ? 'watch' : 'next';
-  document.body.dataset.phase = exploring
-    ? "parts"
-    : previewing
-      ? "playing"
-      : ph;
-  $("parts-toggle").textContent = exploring
-    ? "Back to the guided journey"
-    : "Look at parts one by one";
-  $("parts-toggle").setAttribute("aria-expanded", String(exploring));
-  $("part-picker").hidden = !exploring;
-  $("answers").replaceChildren();
-  $("feedback").textContent = "";
+const POSE = [0, 0, Math.PI, 2 * Math.PI, 3 * Math.PI, 0, 0, 0];
+const RUN_KICK = ["Air in", "Squeeze", "Push", "Out"];
+let hintTimer = null, hintUp = false, runningStroke = -1;
 
-  const hasSelection = ph === "predict" ? lesson.choices[lesson.stroke] !== null : ph === "transfer" ? lesson.transfer !== null : true;
-  $("next").disabled = (moving && !playing) || (!exploring && !previewing && !hasSelection);
-  $("next").setAttribute("aria-busy", String(moving));
-  $("skip-prediction").hidden = exploring || previewing || !["predict","transfer"].includes(ph);
-  $("skip-prediction").textContent = ph === "transfer" ? "See the takeaway without choosing" : "Watch without choosing";
-  $("back").disabled = ph === "orient" || moving;
-  $("play").disabled = moving;
-  $("play").hidden = exploring;
-  // Playback pause stays in reach while the engine is running. Other utility
-  // actions live in the quiet context panel instead of competing with Next.
-  const playHost = $("optional-tools");
-  playHost.append($("play"));
-  $("reset").hidden = exploring;
-  $("progress").hidden = exploring;
-  $("back").setAttribute(
-    "aria-label",
-    exploring ? "Previous part" : "Previous step",
-  );
-  $("play").textContent = playing ? "Ⅱ" : "▶";
-  $("play").setAttribute(
-    "aria-label",
-    playing ? "Pause the engine cycle" : "Play the engine cycle",
-  );
-  $("play").title = playing
-    ? "Pause the engine cycle"
-    : "Play the engine cycle";
-  $("parts-toggle").disabled = moving;
-  let title = "",
-    copy = "",
-    more = "",
-    next = "Next step";
-  if (exploring) {
-    const p = PARTS[selectedPart];
-    title = "Why do we need the " + p.name.toLowerCase() + "?";
-    copy = descriptions[p.name] || p.text;
-    more =
-      "The dashed connector and dot identify the selected part. The line is a diagram guide, not a pipe or force path; it may pass in front of other parts. Drag the model to see another side. Zoom controls work here too.";
-    $("part-tag").textContent = p.name;
-    $("part-select").value = String(selectedPart);
-    next =
-      selectedPart === PARTS.length - 1 ? "Back to the journey" : "Next part";
-    $("back").disabled = selectedPart === 0;
-  } else if (previewing) {
-    const i = Math.floor((cycleT / 2) % 4);
-    title = STROKES[i].name + (playing ? "" : " · paused");
-    copy = STROKES[i].line;
-    more =
-      "Two crankshaft turns make one four-stroke cycle. Only the power stroke adds combustion energy. Crankshaft and flywheel motion carries the piston through the other strokes.";
-    next = playing ? "Pause cycle" : "Resume cycle";
-    $("back").disabled = false;
-    $("back").setAttribute("aria-label", "Back to guided journey");
-  } else if (ph === "orient") {
-    title = "How does a diesel turn a wheel?";
-    copy =
-      "A piston is a sliding plug inside a tube: the cylinder. A jointed connecting rod links it to a turning shaft: the crankshaft.";
-    more =
-      "A sliding piston cannot turn a wheel by itself. The rod pushes an off-centre pin on the crankshaft, converting the slide into a turn. Drag the model to see the joint.";
-    next = "Start learning";
-  } else if (["predict", "feedback", "ready", "moving", "held"].includes(ph)) {
-    const i = lesson.stroke,
-      q = questions[i];
-    title =
-      ph === "predict"
-        ? [
-            "What enters on the first downward move?",
-            "Squeezing: what should the valves do?",
-            "What starts the next downward push?",
-            "How does used gas leave?",
-          ][i]
-        : ["Why bring air in first?", "Why squeeze the air?", "Why spray fuel into hot air?", "Why clear the used gas?"][i];
-    copy = ph === "predict" ? "" : STROKES[i].line;
-    more =
-      i === 2
-        ? "Ignition means the start of burning; combustion means burning itself. In this diesel, compression makes the air hot enough to ignite the sprayed fuel."
-        : "A stroke is one trip of the piston, up or down. Only the power stroke adds energy from burning; the turning crank and flywheel carry the other moves.";
-    if (ph === "predict") {
-      [0, 1, 2]
-        .map((n) => (n + i) % 3)
-        .forEach((n) => {
-          const b = document.createElement("button");
-          b.type = "button";
-          b.textContent = q.choices[n];
-          b.dataset.choice = String(n);
-          b.setAttribute("aria-pressed", String(lesson.choices[i] === n));
-          b.onclick = () => {setPhase({ type: "select", choice: n });$("answers").querySelector(`[data-choice="${n}"]`).focus({preventScroll:true});};
-          $("answers").append(b);
-        });
-      next = "Check my answer";
-    } else if (ph === "feedback") {
-      $("feedback").textContent = q.why[lesson.choices[i]];
-      next = "Watch this move";
-    } else if (ph === "moving") {
-      next = "Watching the move…";
-    } else if (ph === "held") {
-      next = i === 3 ? "Try one new case" : "Next step";
-    } else next = "Watch this move";
-  } else if (ph === "transfer") {
-    title = "What if the inlet stays open while squeezing?";
-    copy = "";
-    more =
-      "Compression depends on trapping air. Consider what happens if a door stays open.";
-    transfer.choices.forEach((c, n) => {
-      const b = document.createElement("button");
-      b.type = "button";
-      b.textContent = c;
-      b.dataset.choice = String(n);
-      b.setAttribute("aria-pressed", String(lesson.transfer === n));
-      b.onclick = () => {setPhase({ type: "selectTransfer", choice: n });$("answers").querySelector(`[data-choice="${n}"]`).focus({preventScroll:true});};
-      $("answers").append(b);
+function focusFor(i) {
+  const HEAD = V(0, BAR_TOP + 0.06, 0);
+  const wide = camera.aspect > 1.05;          /* desktop: fit more of the machine, not the same crop scaled up */
+  const narrowR = 0.86 * Math.max(1, 380 / Math.max(1, stageSize.w));   /* 390 keeps its crop; 320 gets the width it needs */
+  const near = {
+    1: { at: HEAD, r: wide ? 2.0 : narrowR, top: HEAD_TOP },
+    2: { at: flywheel.getWorldPosition(V(0, 0, 0)), r: wide ? 2.0 : 1.45, top: null },
+    3: { at: HEAD, r: wide ? 2.0 : narrowR, top: HEAD_TOP },
+    4: { at: HEAD, r: wide ? 2.0 : narrowR, top: HEAD_TOP },
+    5: { at: HEAD, r: wide ? 2.0 : narrowR, top: HEAD_TOP },
+  }[i];
+  const closePlate = [1, 3, 4, 5].includes(i) && matchMedia('(max-width:899px)').matches;
+  if (near) {
+    focus = { p: near.at.clone(), r: near.r, top: near.top };
+    if (closePlate) anchorHeadPlate(focus); else anchorFocus(focus);
+  } else {
+    focus = { p: centre.clone(), r: 0, top: null };
+  }
+  headOpenWant = [1, 3, 4, 5].includes(i) ? 1 : 0;
+  underDeck.forEach((o) => { o.visible = !closePlate; });
+  rod.visible = !closePlate;
+  /* colour spotlight: the valve a move names keeps its colour, the other waits its turn */
+  const MUTE = "#98907F";
+  const loudIn = [1, 5].includes(i), loudOut = i === 4;
+  valveIn.userData.face.material.color.set(loudIn ? valveIn.userData.loud : MUTE);
+  valveOut.userData.face.material.color.set(loudOut ? valveOut.userData.loud : MUTE);
+  const anyMute = !(loudIn && loudOut) && i !== 0 && i !== 6 && i !== 7;
+  userTouched = false;
+}
+let focus = { p: centre.clone(), r: 0, top: null };
+
+function renderUI() {
+  const s = STEPS[j.i];
+  $("kicker").textContent = j.running && runningStroke >= 0 ? `Running · ${RUN_KICK[runningStroke]}` : s.kicker;
+  $("title").textContent = s.title;
+  $("copy").textContent = s.copy || "";
+  const after = $("after");
+  after.hidden = !(j.done && s.after);
+  after.textContent = s.after || "";
+  const next = $("next");
+  const needsAct = !!s.act && !j.done && !s.optional;
+  next.hidden = needsAct;
+  next.textContent = j.running ? "Stop" : s.next;
+  $("back").hidden = j.i === 0 || j.running;
+  $("hint").hidden = !(needsAct && hintUp);
+  $("hint").textContent = s.hint || "";
+  const bars = $("progress").children;
+  const fill = j.i <= 0 ? 0 : j.i >= 5 ? 4 : Math.min(4, j.i);
+  for (let i = 0; i < bars.length; i++) bars[i].classList.toggle("on", i < fill);
+  if (needsAct) armHint(); else { clearTimeout(hintTimer); hintUp = false; }
+}
+function armHint() {
+  clearTimeout(hintTimer);
+  hintUp = false;
+  hintTimer = setTimeout(() => { hintUp = true; $("hint").hidden = false; }, 5200);
+}
+function poseStep() {
+  anim = null; theta = POSE[j.i]; vin = 0; vout = 0; heatAmt = 0;
+  sprayPhase = -1; airFlow = 0; smokeFlow = 0; leakFlow = 0; flash.intensity = 0;
+  applyPose(theta); focusFor(j.i); renderUI();
+}
+let airFlow = 0, smokeFlow = 0, leakFlow = 0;
+
+function finish() {
+  j = reduce(j, { type: "did" });
+  airFlow = 0; smokeFlow = 0; leakFlow = 0;
+  hintUp = false; clearTimeout(hintTimer);
+  renderUI();
+}
+
+function doStep(id) {
+  if (anim) return;
+  hintUp = false; clearTimeout(hintTimer); renderUI();
+  if (id === "air") {
+    airFlow = 1;
+    tween(0, Math.PI, 2.5, {
+      inlet: (k) => (k < 0.14 ? k / 0.14 : k > 0.9 ? Math.max(0, (1 - k) / 0.1) : 1),
+      heat: () => 0,
+      onDone: () => { airFlow = 0; finish(); },
     });
-    next = "Check my answer";
-  } else if (ph === "transferFeedback") {
-    title =
-      lesson.transfer === transfer.answer
-        ? "Trapped air is the key."
-        : "Think about the open valve.";
-    copy = transfer.why[lesson.transfer];
-    next = "Put it all together";
-    more =
-      "This is a question about the mechanism, not a test score. You can return and try the moves again.";
-  } else {
-    title = "How do the moves make a turning crank?";
-    copy =
-      "Air in. Squeeze it hot. Spray fuel and get a push. Clear the used gas. The rod and off-centre crank pin turn the push into rotation.";
-    more =
-      "Try explaining it: why must both valves close for compression? When does fuel enter? How does a straight-moving piston turn a crank? Only the power stroke adds combustion energy; motion carries the engine through the other strokes.";
-    next = "Run the whole cycle";
+  } else if (id === "squeeze") {
+    tween(theta, 2 * Math.PI, 2.2, { heat: (k) => Math.min(1, k * 1.25), onDone: finish });
+  } else if (id === "power") {
+    sprayPhase = 0; flash.intensity = 26;
+    tween(2 * Math.PI, 3 * Math.PI, 1.6, {
+      heat: (k) => Math.max(0, 1 - k * 1.4),
+      ease: (k) => 1 - Math.pow(1 - k, 2.4),
+      onDone: finish,
+    });
+  } else if (id === "exhaust") {
+    smokeFlow = 1;
+    tween(3 * Math.PI, 4 * Math.PI, 2.4, {
+      exhaust: (k) => (k < 0.14 ? k / 0.14 : k > 0.88 ? Math.max(0, (1 - k) / 0.12) : 1),
+      onDone: () => { smokeFlow = 0; finish(); },
+    });
+  } else if (id === "trial") {
+    vin = 1; leakFlow = 1; applyPose(theta);
+    tween(0, 2 * Math.PI, 3.8, {
+      inlet: () => 1,
+      heat: () => 0,
+      onDone: () => { leakFlow = 0; vin = 0; finish(); },
+    });
   }
-  $("step-title").textContent = title;
-  $("step-copy").textContent = copy;
-  $("step-copy").hidden = true;
-  $("context-copy").textContent = copy;
-  $("more-copy").textContent = more;
-  $("next").replaceChildren(document.createTextNode(next + " "));
-  const arrow = document.createElement("span");
-  arrow.setAttribute("aria-hidden", "true");
-  arrow.textContent = "→";
-  $("next").append(arrow);
-  $("progress").replaceChildren();
-  const active =
-    ph === "orient"
-      ? 0
-      : ["transfer", "transferFeedback", "teachback"].includes(ph)
-        ? 5
-        : lesson.stroke + 1;
-  for (let i = 0; i < 6; i++) {
-    const e = document.createElement("i");
-    e.className = i === active ? "active" : "";
-    $("progress").append(e);
-  }
-  $("progress").setAttribute(
-    "aria-label",
-    `Journey position ${active + 1} of 6`,
-  );
-  // Unavailable controls keep their layout slots but leave paint, focus and hit testing.
-  for (const control of document.querySelectorAll('button')) {
-    const unavailable = control.disabled;
-    control.classList.toggle('not-ready', unavailable);
-    control.inert = unavailable;
-    if (unavailable) control.setAttribute('aria-hidden', 'true');
-    else control.removeAttribute('aria-hidden');
-  }
-  highlight();
-  requestAnimationFrame(updateScrollHint);
 }
-function animateStroke() {
-  if (moving) return;
-  if (lesson.phase === "feedback")
-    lesson = reduceLesson(lesson, { type: "continue" });
-  if (lesson.phase === "predict")
-    lesson = reduceLesson(lesson, { type: "skip" });
-  curStroke = lesson.stroke;
-  cycleT = curStroke * 2;
-  runUntil = cycleT + 2;
-  strokeElapsed = 0;
-  lesson = reduceLesson(lesson, { type: "move" });
-  moving = true;
-  setXrayTargets(true);
-  render();
-}
-$("next").onclick = event => {
-  if(event.detail > 1 || $("next").disabled)return;
-  if (exploring) {
-    if (selectedPart === PARTS.length - 1) toggleParts();
-    else selectPart(selectedPart + 1);
-    return;
-  }
-  if (previewing) {
-    playing = !playing;
-    render();
-    return;
-  }
-  const p = lesson.phase;
-  if (p === "orient") {
-    setXrayTargets(true);
-    setPhase({ type: "start" });
-  } else if (p === "predict") setPhase({type:"check"});
-  else if (["feedback", "ready"].includes(p)) animateStroke();
-  else if (p === "held") setPhase({ type: "next" });
-  else if (p === "transfer") setPhase({type:"checkTransfer"});
-  else if (p === "transferFeedback") setPhase({ type: "teachback" });
-  else if (p === "teachback") {
-    playing = true;
-    previewing = true;
-    setXrayTargets(true);
-    render();
-  }
-};
-$("skip-prediction").onclick = () => {if(lesson.phase === "predict")animateStroke();else if(lesson.phase === "transfer")setPhase({type:"teachback"});};
-$("back").onclick = () => {
-  if(previewing){playing=false;previewing=false;setXrayTargets(lesson.phase!=="orient");render();$("next").focus({preventScroll:true});return;}
-  if (exploring) {
-    selectPart(Math.max(0, selectedPart - 1));
-    return;
-  }
-  if (moving) return;
-  lesson = reduceLesson(lesson, { type: "previous" });
-  curStroke = lesson.phase === "orient" ? -1 : ["predict","feedback","ready"].includes(lesson.phase) ? lesson.stroke - 1 : lesson.stroke;
-  cycleT = curStroke < 0 ? 0 : (curStroke + 1) * 2;
-  setXrayTargets(lesson.phase !== "orient");
-  render();
-};
-function selectPart(i) {
-  selectedPart = i;
-  render();
-}
-let wasPlaying = false;
-function toggleParts() {
-  if (moving) return;
-  exploring = !exploring;
-  if (exploring) {
-    wasPlaying = playing;
-    playing = false;
-    selectedPart = 0;
-    setXrayTargets(true);
-  } else {
-    playing = wasPlaying;
-    setXrayTargets(playing || lesson.phase !== "orient");
-  }
-  render();
-}
-$("parts-toggle").onclick = toggleParts;
-$("part-select").onchange = (e) => selectPart(Number(e.target.value));
-$("play").onclick = () => {
-  if (moving) return;
-  previewing = true;
-  playing = !playing;
-  setXrayTargets(playing || lesson.phase !== "orient");
-  render();
-};
-$("reset").onclick = () => {
-  playing = false;
-  previewing = false;
-  moving = false;
-  exploring = false;
-  lesson = createLesson();
-  cycleT = 0;
-  curStroke = -1;
-  setXrayTargets(false);
-  piston.position.y = 2.6;
-  crank.position.y = 1;
-  linkage(0);
-  fitCamera();
-  render();
-};
-$("zoom-in").onclick = () => {
-  camera.position
-    .sub(controls.target)
-    .multiplyScalar(0.85)
-    .add(controls.target);
-  controls.update();
-};
-$("zoom-out").onclick = () => {
-  camera.position
-    .sub(controls.target)
-    .multiplyScalar(1.15)
-    .add(controls.target);
-  controls.update();
-};
-$("reset-view").onclick = fitCamera;
-const workshop = $("workshop");
-async function fullscreen() {
-  const full =
-    !!document.fullscreenElement ||
-    workshop.classList.contains("fullscreen-fallback");
-  if (full) {
-    if (document.fullscreenElement) await document.exitFullscreen();
-    workshop.classList.remove("fullscreen-fallback");
-  } else {
-    try {
-      if (!workshop.requestFullscreen) throw Error();
-      await workshop.requestFullscreen();
-    } catch {
-      workshop.classList.add("fullscreen-fallback");
-    }
-  }
-  syncFullscreen();
-}
-function syncFullscreen() {
-  const full =
-    !!document.fullscreenElement ||
-    workshop.classList.contains("fullscreen-fallback");
-  document.body.classList.toggle("focus-mode", full);
-  (full ? workshop : document.querySelector("header")).append($("info-open"));
-  $("fullscreen").setAttribute(
-    "aria-label",
-    full ? "Exit full screen" : "Enter full screen",
-  );
-  requestAnimationFrame(fitCamera);
-}
-$("fullscreen").onclick = fullscreen;
-document.addEventListener("fullscreenchange", syncFullscreen);
-document.addEventListener("keydown", e => {if(e.repeat && ["Enter"," ","ArrowRight","ArrowLeft"].includes(e.key))e.preventDefault();}, true);
-document.addEventListener("keydown", (e) => {
-  if(e.defaultPrevented)return;
-  if (
-    e.key === "Escape" &&
-    workshop.classList.contains("fullscreen-fallback")
-  ) {
-    workshop.classList.remove("fullscreen-fallback");
-    syncFullscreen();
-  }
-  if (e.target.closest("button,input,select,summary,dialog,a")) return;
-  if (e.key === "ArrowRight") {
-    e.preventDefault();
-    $("next").click();
-  }
-  if (e.key === "ArrowLeft") {
-    e.preventDefault();
-    $("back").click();
-  }
-  if (e.key.toLowerCase() === "f") fullscreen();
-});
-$("info-open").onclick = () => {
-  limitsOpen = true;
-  $("story-info").showModal();
-};
-$("optional-tools").addEventListener("click", e => {
-  if (e.target.closest('button') && $("story-info").open) $("story-info").close();
-});
-$("info-close").onclick = () => $("story-info").close();
-$("story-info").addEventListener("close", () => {
-  limitsOpen = $("limits").open;
-  $("info-open").focus();
-});
-$("limits-open").onclick = () => {
-  $("story-info").close();
-  limitsOpen = true;
-  $("limits").showModal();
-};
-$("limits-close").onclick = () => $("limits").close();
-$("limits").addEventListener("close", () => {limitsOpen = false;$("info-open").focus();});
-for(const dialog of [$("story-info"),$("limits")])dialog.addEventListener("keydown",e=>{if(e.key!=="Tab")return;const a=[...dialog.querySelectorAll("button,select,a[href],[tabindex]")].filter(x=>!x.disabled&&x.checkVisibility());if(!a.length)return;const first=a[0],last=a[a.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}});
-addEventListener("blur", () => (suspended = true));
-addEventListener("focus", () => {
-  suspended = false;
-  clock.getDelta();
-});
-document.addEventListener("visibilitychange", () => {
-  suspended = document.hidden;
-  clock.getDelta();
+
+/* ---------------- pointer: the engine is the control ---------------- */
+[valveIn, valveOut, injector, flywheel].forEach((g) => {
+  const act = g === valveIn ? "inlet" : g === valveOut ? "exhaust" : g === injector ? "injector" : "crank";
+  g.userData.act = act;
+  g.traverse((o) => { o.userData.act = act; });
 });
 const ray = new THREE.Raycaster();
-let down = { x: 0, y: 0 };
-canvas.addEventListener(
-  "pointerdown",
-  (e) => (down = { x: e.clientX, y: e.clientY }),
-);
-canvas.addEventListener("pointerup", (e) => {
-  if (!exploring || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 12)
-    return;
+const ndc = new THREE.Vector2();
+const targets = [valveIn, valveOut, injector, flywheel];
+function pick(ev) {
   const r = canvas.getBoundingClientRect();
-  ray.setFromCamera(
-    new THREE.Vector2(
-      ((e.clientX - r.left) / r.width) * 2 - 1,
-      1 - ((e.clientY - r.top) / r.height) * 2,
-    ),
-    camera,
-  );
-  const hits = ray
-    .intersectObjects(pickMeshes, true)
-    .filter((h) => h.object.userData.part);
-  const hit = hits.find((h) => !h.object.userData.part.xray) || hits[0];
-  if (hit) selectPart(PARTS.indexOf(hit.object.userData.part));
-});
-const rim = new THREE.DirectionalLight(0xe3f0ff, 0);
-rim.position.set(-4, 5, -2);
-scene.add(rim);
-const themeColors = new Map([
-  [block, ["#e8735a", "#e99479"]], [head, ["#c78837", "#d9a65f"]],
-  [flywheel, ["#648c92", "#9ac8cc"]],
-  [crankAxle, ["#725035", "#bc976e"]], [rod, ["#7e9aa8", "#b7cbd4"]],
-  [valveIn, ["#49986d", "#86bd96"]], [valveOut, ["#8b72a6", "#bca2d3"]],
-]);
-const themeQuery = matchMedia("(prefers-color-scheme: dark)");
-let themeOverride = null;
-function applyTheme() {
-  const dark = themeOverride ?? themeQuery.matches;
-  document.documentElement.dataset.theme = dark ? "dark" : "light";
-  scene.background.set(dark ? "#242321" : "#f7eedd");
-  blob.material.color.set(dark ? "#37332f" : "#e4d3b6");
-  hemi.intensity = dark ? 1.55 : 1.2;
-  rim.intensity = dark ? 1.2 : 0.22;
-  for (const [mesh, colors] of themeColors) mesh.material.color.set(colors[dark ? 1 : 0]);
-  for (const fin of head.children.filter(m => m.userData.fin)) {
-    fin.material.color.set(dark ? "#e6c392" : "#8e592d");
-    fin.material.emissive.set(dark ? "#8b734f" : "#000000");
-    fin.material.emissiveIntensity = dark ? 0.45 : 0;
-  }
-  ghosts.get(shell).material.color.set(dark ? "#b2d2df" : "#789baa");
-  $("theme").setAttribute("aria-label", dark ? "Use light theme" : "Use dark theme");
-  $("theme").setAttribute("aria-pressed", String(dark));
-  $("theme").textContent = dark ? "☀" : "☾";
+  ndc.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(ndc, camera);
+  const hit = ray.intersectObjects(targets, true)[0];
+  if (!hit) return null;
+  let o = hit.object;
+  while (o && !o.userData.act) o = o.parent;
+  return o ? o.userData.act : null;
 }
-$("theme").onclick = () => {
-  themeOverride = document.documentElement.dataset.theme !== "dark";
-  applyTheme();
-};
-themeQuery.addEventListener("change", applyTheme);
-applyTheme();
-const clock = new THREE.Clock();
-let lastPlayStroke = -1;
-let strokeElapsed = 0;
-function tick() {
-  const dt = Math.max(0, Math.min(clock.getDelta(), 0.05));
-  if (!suspended && !limitsOpen && !exploring && (playing || moving)) {
-    if(moving){strokeElapsed += dt;const t=reducedMotion?1:Math.min(1,strokeElapsed/2);cycleT=runUntil-2+2*(t*t*(3-2*t));}
-    else cycleT += dt;
-    if (moving && cycleT >= runUntil) {
-      cycleT = runUntil;
-      moving = false;
-      lesson = reduceLesson(lesson, { type: "finish" });
-      const returnFocus = document.activeElement === $("next") || document.activeElement === document.body;
-      render();
-      if(returnFocus)$("next").focus({preventScroll:true});
+let downAt = null, dragging = false, lastX = 0, lastY = 0, dragCompletes = false;
+let dragC = { x: 0, y: 0 };
+function wheelOnScreen() {
+  const r = canvas.getBoundingClientRect();
+  const v = flywheel.getWorldPosition(V(0, 0, 0)).project(camera);
+  return { x: r.left + ((v.x + 1) / 2) * r.width, y: r.top + ((1 - v.y) / 2) * r.height };
+}
+canvas.addEventListener("pointerdown", (e) => {
+  const kind = pick(e);
+  downAt = { x: e.clientX, y: e.clientY, t: performance.now(), kind };
+  if (kind === "crank" && STEPS[j.i].act === "crank" && !j.done && !anim) {
+    dragCompletes = STEPS[j.i].id === "squeeze";
+    dragging = true; controls.enabled = false;
+    lastX = e.clientX; lastY = e.clientY;
+    dragC = wheelOnScreen();
+    try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+  }
+});
+canvas.addEventListener("pointermove", (e) => {
+  if (!dragging) return;
+  const dx = e.clientX - lastX, dy = e.clientY - lastY;
+  const fromC = Math.hypot(e.clientX - dragC.x, e.clientY - dragC.y);
+  let turn;
+  if (fromC > 26) {
+    /* a finger going round the wheel turns the wheel: measure the angle it sweeps, not the ground it covers */
+    const a0 = Math.atan2(lastY - dragC.y, lastX - dragC.x);
+    const a1 = Math.atan2(e.clientY - dragC.y, e.clientX - dragC.x);
+    let da = a1 - a0;
+    while (da > Math.PI) da -= 2 * Math.PI;
+    while (da < -Math.PI) da += 2 * Math.PI;
+    turn = da;
+  } else {
+    turn = (dx * 0.9 + dy * 0.55) * 0.012;   /* close to the hub: fall back to a straight push */
+  }
+  lastX = e.clientX; lastY = e.clientY;
+  const lo = dragCompletes ? Math.PI : -Math.PI;
+  theta = Math.min(2 * Math.PI, Math.max(lo, theta + turn));
+  applyPose(theta);
+  heatAmt = Math.min(1, Math.max(0, (theta - Math.PI) / (Math.PI * 0.92)));
+  heat.material.opacity = heatAmt * 0.55;
+  if (dragCompletes && theta >= 2 * Math.PI - 0.06) {
+    dragging = false; controls.enabled = true;
+    theta = 2 * Math.PI - 0.06;
+    doStep("squeeze");
+  }
+});
+function endDrag(e) {
+  if (dragging) {
+    dragging = false; controls.enabled = true;
+    if (dragCompletes && theta < Math.PI + 0.12) { theta = Math.PI; heatAmt = 0; applyPose(theta); }
+    return;
+  }
+  if (!downAt) return;
+  const moved = Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y);
+  const quick = performance.now() - downAt.t < 600;
+  const kind = downAt.kind;
+  downAt = null;
+  if (moved < 12 && quick && kind) tap(kind);
+}
+canvas.addEventListener("pointerup", endDrag);
+canvas.addEventListener("pointercancel", endDrag);
+function tap(kind) {
+  const s = STEPS[j.i];
+  if (!s.act || j.done || anim || j.running) return;
+  if (kind !== s.act) { hintUp = true; $("hint").hidden = false; armHint(); return; }
+  doStep(s.id);
+}
+
+/* ---------------- buttons ---------------- */
+$("next").addEventListener("click", () => {
+  const s = STEPS[j.i];
+  if (j.running) { j.running = false; j.i = 7; poseStep(); return; }
+  if (s.id === "recap") {
+    j = reduce(j, { type: "run" });
+    theta = 0; vin = 0; vout = 0; heatAmt = 0; applyPose(0);
+    renderUI();
+    return;
+  }
+  if (s.id === "end") { j = createJourney(); poseStep(); return; }
+  j = reduce(j, { type: "next" });
+  poseStep();
+});
+$("back").addEventListener("click", () => {
+  if (anim) return;
+  j = reduce(j, { type: "back" });
+  poseStep();
+});
+/* the hint tells you what to do; it never does it for you */
+addEventListener("keydown", (e) => {
+  if (document.querySelector("dialog[open]")) return;
+  if (e.key === "ArrowRight") { if (!$("next").hidden) $("next").click(); }
+  else if (e.key === "ArrowLeft") { if (!$("back").hidden) $("back").click(); }
+  else if (e.key === "Enter" || e.key === " ") {
+    const s = STEPS[j.i];
+    if (s.act && !j.done) {
+      /* keyboard shows the instruction and puts you on the engine; the move itself stays a move */
+      e.preventDefault();
+      hintUp = true; clearTimeout(hintTimer); $("hint").hidden = false;
+      canvas.focus({ preventScroll: true });
     }
   }
-  const mechanism = previewing || moving || curStroke >= 0;
-  const ph = previewing
-    ? (cycleT / 2) % 4
-    : moving
-      ? cycleT / 2
-      : curStroke >= 0
-        ? curStroke + 0.9999
-        : 0;
-  const stroke = Math.min(3, Math.floor(ph)),
-    f = ph - stroke;
-  if (mechanism) {
-    const angle = ph * Math.PI,
-      lateral = CRANK_R * Math.sin(angle);
-    piston.position.y =
-      crank.position.y +
-      CRANK_R * Math.cos(angle) +
-      Math.sqrt(ROD_L * ROD_L - lateral * lateral);
-    linkage(angle);
-    valveIn.position.y =
-      3.75 - (stroke === 0 ? Math.sin(f * Math.PI) * 0.3 : 0);
-    valveOut.position.y =
-      3.75 - (stroke === 3 ? Math.sin(f * Math.PI) * 0.3 : 0);
-    const downward = stroke === 0 || stroke === 2;
-    pistonMotion.visible = true;
-    pistonMotion.position.set(1.10, piston.position.y + (downward ? 0.4 : -0.4), 0.18);
-    pistonMotion.setDirection(new THREE.Vector3(0, downward ? -1 : 1, 0));
-    const dark = document.documentElement.dataset.theme === "dark";
-    pistonMotion.setColor(stroke === 2 ? (dark ? 0xf3ab72 : 0xac4c28) : (dark ? 0x86c5e2 : 0x285f7c));
-    arc.material.color.set(dark ? "#c98d51" : "#a5642a");
-    arcTip.material.color.copy(arc.material.color);
-    crankMotion.visible = true;
-    const crown = piston.position.y + 0.36,
-      ch = Math.max(0.025, 3.28 - crown);
-    boom.position.y = crown + ch / 2;
-    boom.scale.set(1, ch, 1);
-    boomMat.color.set(
-      stroke === 1 ? "#e9943f" : stroke === 2 ? "#ef7837" : "#a9ccd7",
-    );
-    boomMat.opacity =
-      stroke === 1
-        ? 0.12 + f * 0.22
-        : stroke === 2
-          ? 0.25
-          : stroke === 0
-            ? 0.1
-            : 0.06;
-    spray.children.forEach((d, i) => {
-      const u = (f * 3 + i * 0.18) % 1;
-      d.position.set(
-        Math.sin(i * 2.4) * u * 0.38,
-        3.26 - u * ch * 0.8,
-        Math.cos(i * 2.4) * u * 0.38,
-      );
-      d.material.opacity = stroke === 2 && f < 0.28 ? 0.9 : 0;
-    });
-    airDots.children.forEach((d, i) => {
-      const u = (f + i * 0.16) % 1;
-      d.position.set(
-        -0.55 + Math.sin(i * 2.1) * 0.15,
-        3.9 - u * 0.8,
-        Math.cos(i * 1.7) * 0.15,
-      );
-      d.material.opacity = stroke === 0 ? Math.sin(u * Math.PI) * 0.9 : 0;
-    });
-    smokeDots.children.forEach((d, i) => {
-      const u = (f + i * 0.16) % 1;
-      d.position.set(
-        0.55 + Math.sin(i * 1.9) * 0.2 + u * 0.5,
-        3.4 + u * 1.3,
-        Math.cos(i * 2.3) * 0.2,
-      );
-      d.material.opacity = stroke === 3 ? Math.sin(u * Math.PI) * 0.7 : 0;
-      d.scale.setScalar(1 + u * 1.6);
-    });
-  } else {
-    pistonMotion.visible = crankMotion.visible = false;
-    piston.position.y = 2.6;
-    crank.position.y = 1;
-    valveIn.position.y = valveOut.position.y = 3.75;
-    linkage(0);
-    boomMat.opacity = 0;
-    [...airDots.children, ...smokeDots.children, ...spray.children].forEach(
-      (d) => (d.material.opacity = 0),
-    );
+});
+
+/* ---------------- sheets: more ways to look, one part at a time ---------------- */
+const PARTS = [
+  { n: "Piston", at: () => piston.getWorldPosition(V(0, 0, 0)), d: 0.62,
+    t: "The sliding plug. Hot gas pushes its flat top, and it slides straight down the barrel." },
+  { n: "Barrel", at: () => V(0, BAR_MID, 0), d: 0.66,
+    t: "The tube the piston slides in. The front is cut away so you can watch the air get squeezed." },
+  { n: "Inlet valve", at: () => valveIn.getWorldPosition(V(0, 0, 0)), d: 0.5,
+    t: "The air door. It opens while the piston drops, then shuts to trap the air in." },
+  { n: "Exhaust valve", at: () => valveOut.getWorldPosition(V(0, 0, 0)), d: 0.5,
+    t: "The gas door. It opens on the last upward move so the burnt gas can leave." },
+  { n: "Fuel injector", at: () => injector.getWorldPosition(V(0, 0, 0)), d: 0.55,
+    t: "The spray can. It squirts a fine mist of fuel into air that is already hot." },
+  { n: "Cylinder head", at: () => V(0, BAR_TOP + 0.4, 0), d: 0.72,
+    t: "The lid. It seals the top of the barrel and holds the two valves and the injector." },
+  { n: "Engine block", at: () => V(0, 1.0, 0), d: 0.86,
+    t: "The strong body. It holds the barrel and the crankshaft in line so everything can push and turn." },
+  { n: "Crankshaft and flywheel", at: () => V(0.55, CRANK_Y, 0), d: 0.8,
+    t: "The turning part. The rod pushes a pin set off-centre, so the straight push becomes a spin. The heavy wheel keeps it turning." },
+  { n: "Connecting rod", at: () => rod.position.clone(), d: 0.7,
+    t: "The jointed arm. One end follows the piston, the other rides the crank pin, so it tilts as it goes." },
+];
+const list = $("part-list");
+PARTS.forEach((p) => {
+  const b = document.createElement("button");
+  b.textContent = p.n;
+  b.onclick = () => {
+    focus = { p: p.at(), r: 0, top: null }; userTouched = false;
+    $("part-title").textContent = p.n;
+    $("part-copy").textContent = p.t;
+    $("sheet").close();
+    $("part").showModal();
+  };
+  list.append(b);
+});
+$("more").addEventListener("click", () => $("sheet").showModal());
+$("limits-open").addEventListener("click", () => { $("sheet").close(); $("limits").showModal(); });
+document.querySelectorAll("dialog [data-close]").forEach((b) =>
+  b.addEventListener("click", () => b.closest("dialog").close()));
+$("theme").addEventListener("click", () => {
+  const dark = document.documentElement.dataset.theme === "dark";
+  document.documentElement.dataset.theme = dark ? "light" : "dark";
+  try { localStorage.setItem("ld-theme", dark ? "light" : "dark"); } catch (_) {}
+  applyTheme();
+});
+$("zoom-in").addEventListener("click", () => {
+  camera.position.sub(controls.target).multiplyScalar(0.86).add(controls.target); controls.update(); userTouched = true;
+});
+$("zoom-out").addEventListener("click", () => {
+  camera.position.sub(controls.target).multiplyScalar(1.16).add(controls.target); controls.update(); userTouched = true;
+});
+$("reset-view").addEventListener("click", () => { fitCamera(); focusFor(j.i); userTouched = false; });
+$("fullscreen").addEventListener("click", async () => {
+  const el = document.getElementById("workshop");
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen();
+    else if (el.requestFullscreen) await el.requestFullscreen();
+    else el.classList.toggle("pseudo-full");
+  } catch (_) { el.classList.toggle("pseudo-full"); }
+  setTimeout(() => { resize(); fitCamera(); }, 120);
+});
+
+/* ---------------- theme ---------------- */
+function applyTheme() {
+  const d = dark();
+  PAL = d ? { ...DARK } : { ...LIGHT };
+  scene.background.set(PAL.paper);
+  inkMat.color.set(PAL.ink);
+  edgeMat.color.set(PAL.ink);
+  hemi.color.set(d ? 0x3B4550 : 0xFFF6E8);
+  hemi.groundColor.set(d ? 0x1E1915 : 0xD9B98C);
+  hemi.intensity = d ? 0.6 : 0.85;
+  key.intensity = d ? 1.9 : 2.35;
+  fill.intensity = d ? 0.45 : 0.75;
+  rim.intensity = d ? 0.95 : 1.1;
+  pool.material.opacity = d ? 0.45 : 1;
+  $("theme").textContent = d ? "☀ Light" : "☾ Dark";
+  cueRing.material.color.set(d ? "#F09274" : "#D2603F");
+  arc.material.color.set(d ? "#F09274" : "#D2603F");
+  arcTip.material.color.set(d ? "#F09274" : "#D2603F");
+}
+try {
+  const t = localStorage.getItem("ld-theme");
+  if (t) document.documentElement.dataset.theme = t;
+} catch (_) {}
+applyTheme();
+
+/* ---------------- particles ---------------- */
+function updateParticles(dt, t) {
+  if (sprayPhase >= 0) { sprayPhase += dt; if (sprayPhase > 0.55) sprayPhase = -1; }
+  const crownY = piston.position.y + 0.37;
+  const top = BAR_TOP + 0.14;
+  airDots.children.forEach((d, i) => {
+    const leak = leakFlow > 0;
+    if (!(airFlow > 0 && vin > 0.08) && !leak) { d.material.opacity = Math.max(0, d.material.opacity - dt * 3); return; }
+    const u = (t * 0.7 + i * 0.11) % 1;
+    if (leak) {
+      const rise = Math.min(1, theta / (2 * Math.PI));
+      d.position.set(-0.3 + u * 0.1, top - 0.2 + rise * 0.45 + u * 0.45, 0.06 + u * 0.3 + Math.cos(i * 2.3) * 0.07);
+    } else {
+      const y = top - 0.08 - u * Math.max(0.05, top - crownY - 0.04);
+      d.position.set(-0.3 + u * 0.16 + Math.sin(i * 2.1) * 0.07, y, 0.04 + u * 0.36 + Math.cos(i * 1.7) * 0.06);
+    }
+    d.material.opacity = 0.95 * Math.sin(u * Math.PI);
+  });
+  smokeDots.children.forEach((d, i) => {
+    if (!(smokeFlow > 0 && vout > 0.08)) { d.material.opacity = Math.max(0, d.material.opacity - dt * 2.6); return; }
+    const u = (t * 0.5 + i * 0.13) % 1;
+    d.position.set(0.3 + u * 0.55 + Math.sin(i * 1.9) * 0.08, top + 0.05 + u * 0.85, u * 0.3 + Math.cos(i * 2.4) * 0.08);
+    d.material.opacity = 0.55 * Math.sin(u * Math.PI);
+    d.scale.setScalar(1 + u * 1.5);
+  });
+  sprayDots.children.forEach((d, i) => {
+    if (sprayPhase < 0) { d.material.opacity = 0; return; }
+    const u = Math.min(1, sprayPhase / 0.5);
+    const spread = 0.05 + u * 0.3;
+    const a = i * 2.4;
+    d.position.set(Math.cos(a) * spread * 0.7, BAR_TOP + 0.12 - u * 0.2, -0.02 + u * 0.26 + Math.sin(a) * spread * 0.7);
+    d.material.opacity = 0.9 * (1 - u);
+  });
+}
+
+/* ---------------- run the whole cycle ---------------- */
+function runTick(dt) {
+  const prev = theta;
+  theta += dt * (Math.PI / 2);
+  const s = Math.min(3, Math.floor(theta / Math.PI));
+  const f = theta / Math.PI - s;
+  if (s !== runningStroke) { runningStroke = s; renderUI(); }
+  vin = s === 0 ? Math.sin(f * Math.PI) : 0;
+  vout = s === 3 ? Math.sin(f * Math.PI) : 0;
+  heatAmt = s === 1 ? Math.min(1, f * 1.5) : s === 2 ? Math.max(0, 1 - f * 2.5) : 0;
+  if (prev < 2 * Math.PI && theta >= 2 * Math.PI) { sprayPhase = 0; flash.intensity = 30; }
+  airFlow = s === 0 ? 1 : 0;
+  smokeFlow = s === 3 ? 1 : 0;
+  applyPose(theta);
+  if (theta >= 4 * Math.PI) {
+    theta = 4 * Math.PI; applyPose(theta);
+    airFlow = smokeFlow = 0; vin = vout = 0; heatAmt = 0; applyPose(theta);
+    j = { i: 7, done: true, running: false };
+    runningStroke = -1; focusFor(7); renderUI();
   }
-  if (playing && stroke !== lastPlayStroke) {
-    lastPlayStroke = stroke;
-    render();
+}
+
+/* ---------------- loop ---------------- */
+const clock = new THREE.Clock();
+let elapsed = 0;
+function tick() {
+  const dt = Math.max(0, Math.min(clock.getDelta(), 0.05));
+  elapsed += dt;
+  stepAnim(dt);
+  if (j.running) runTick(dt);
+  if (Math.abs(headOpenWant - headOpen) > 0.001) {
+    headOpen += (headOpenWant - headOpen) * Math.min(1, dt * 4);
+    applyPose(theta);
   }
-  stepSprings(dt);
+  if (!userTouched) {
+    controls.target.lerp(focus.p, Math.min(1, dt * 3.2));
+    const off = camera.position.clone().sub(controls.target);
+    const want = focusDistance();
+    const len = off.length();
+    if (Math.abs(len - want) > 0.001) camera.position.copy(controls.target).add(off.setLength(len + (want - len) * Math.min(1, dt * 3.2)));
+  }
+  flash.intensity *= Math.exp(-7 * dt);
+  updateParticles(dt, elapsed);
+  updateCue(elapsed);
   controls.update();
-  projectPart();
   renderer.render(scene, camera);
   requestAnimationFrame(tick);
 }
-scene.updateMatrixWorld(true);
-teachingBounds = [];
-for (const p of PARTS) {
-  const b = new THREE.Box3().setFromObject(p.mesh);
-  for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z])
-    teachingBounds.push(new THREE.Vector3(x, y, z));
-}
-render();
+
+resize();
 fitCamera();
+poseStep();
 tick();
-export function journeyEvidence() {
-  return {
-    lesson: structuredClone(lesson),
-    exploring,
-    playing,
-    previewing,
-    cycleT,
-    pistonY: piston.position.y,
-    moving,
-    selectedPart,
-    stage: { ...stageSize },
-    distance: camera.position.distanceTo(controls.target),
-    fittedDistance,
-    camera: camera.position.toArray(),
-    target: controls.target.toArray(),
-    theme: document.documentElement.dataset.theme,
-    valveLift: [3.75 - valveIn.position.y, 3.75 - valveOut.position.y],
-    crankAngle: crank.rotation.x,
-    rodLength: rodEnds[0].position.distanceTo(rodEnds[1].position),
-    partPoints: PARTS.map((p) => {
-      const v = new THREE.Box3()
-        .setFromObject(p.mesh)
-        .getCenter(new THREE.Vector3())
-        .project(camera);
-      return {
-        x: (v.x * 0.5 + 0.5) * stageSize.w,
-        y: (-v.y * 0.5 + 0.5) * stageSize.h,
-      };
-    }),
-    pixelAnchors: [["inlet-stem", new THREE.Vector3(-0.62, 3.55, 0.22)],
-      ["head-fin", new THREE.Vector3(0.80, 3.85, -0.10)],
-      ["flywheel", new THREE.Vector3(-1.2, 1.35, 0.25)]].map(([name, v]) => {
-        v.project(camera); return { name, x: (v.x * 0.5 + 0.5) * stageSize.w, y: (-v.y * 0.5 + 0.5) * stageSize.h };
-      }),
-    parts: PARTS.map((p) => p.name),
+if (new URLSearchParams(location.search).has("test")) {
+  window.__act = (k) => tap(k);
+  window.__part = (k) => {
+    const r = canvas.getBoundingClientRect();
+    const at = { inlet: valveIn.userData.face, exhaust: valveOut.userData.face, injector, crank: flywheel }[k];
+    if (!at) return null;
+    const v = at.getWorldPosition(V(0, 0, 0)).project(camera);
+    return { x: Math.round(r.left + ((v.x + 1) / 2) * r.width), y: Math.round(r.top + ((1 - v.y) / 2) * r.height) };
   };
+  window.__pick = (x, y) => pick({ clientX: x, clientY: y });
+  window.__dragState = () => ({ dragging, theta: +theta.toFixed(3), down: downAt ? downAt.kind : null });
+  window.__jump = (i) => { j.i = i; j.done = false; poseStep(); };
+  window.__snap = () => { controls.target.copy(focus.p); camera.position.copy(controls.target).addScaledVector(VIEW_DIR, focusDistance()); controls.update(); };
+  window.__next = () => document.getElementById("next").click();
+  window.__back = () => document.getElementById("back").click();
 }
+window.__frame = () => {
+  const r = canvas.getBoundingClientRect();
+  const b = new THREE.Box3().setFromObject(engine);
+  let minY = 1e9, maxY = -1e9, minX = 1e9, maxX = -1e9;
+  for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) {
+    const v = V(x, y, z).project(camera);
+    const px = ((v.x + 1) / 2) * r.width, py = ((1 - v.y) / 2) * r.height;
+    minY = Math.min(minY, py); maxY = Math.max(maxY, py);
+    minX = Math.min(minX, px); maxX = Math.max(maxX, px);
+  }
+  const hv = V(focus.p.x, HEAD_TOP, focus.p.z).project(camera);
+  const headTopPx = Math.round(((1 - hv.y) / 2) * r.height);
+  const deckEdgePx = Math.round(((1 - DECK_FRONT.clone().project(camera).y) / 2) * r.height);
+  return { deckEdgePx, fitMode: focus.dist == null ? "radius" : "landmarks", w: Math.round(r.width), h: Math.round(r.height), top: Math.round(minY), bottom: Math.round(maxY), left: Math.round(minX), right: Math.round(maxX), dist: +camera.position.distanceTo(controls.target).toFixed(2), headTopPx, headTop: +HEAD_TOP.toFixed(2), boundsTop: +bounds.max.y.toFixed(2), topFrac: +TOP_FRAC.toFixed(4), probeFrac: +fracFor(controls.target.y, focus, focus.r ? distForRadius(focus.r) : fitted).toFixed(4), realFrac: +((headTopPx) / r.height).toFixed(4), aspect: +camera.aspect.toFixed(3), targetY: +controls.target.y.toFixed(2), focusY: +focus.p.y.toFixed(2), r: focus.r };
+};
+window.__diesel = () => ({ step: STEPS[j.i].id, i: j.i, done: j.done, running: j.running, theta: +theta.toFixed(3), vin: +vin.toFixed(2), vout: +vout.toFixed(2), heat: +heatAmt.toFixed(2), pistonY: +piston.position.y.toFixed(2) });

@@ -2,137 +2,63 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta
-      name="viewport"
-      content="width=device-width,initial-scale=1,viewport-fit=cover"
-    />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <title>Little Diesel</title>
-    <meta
-      name="description"
-      content="Follow a warm, hand-inked diesel engine one move at a time. A guided four-stroke journey with a model you can turn and explore."
-    />
+    <meta name="description" content="A friendly diesel engine you can drive with your finger: open its valves, squeeze the air, spray the fuel and watch the push." />
+    <link rel="icon" href="data:," />
     <link rel="stylesheet" href="styles.css" />
     <script type="importmap">
-      {
-        "imports": {
-          "three": "./vendor/build/three.module.js",
-          "three/addons/": "./vendor/examples/jsm/"
-        }
-      }
+      { "imports": { "three": "./vendor/three.module.js", "three/addons/": "./vendor/addons/" } }
     </script>
   </head>
   <body>
-    <header>
-      <a href="./" aria-label="Little Diesel home"
-        >Little Diesel<span aria-hidden="true">✦</span></a
-      >
-      <button id="info-open" class="quiet" aria-label="About this engine" aria-haspopup="dialog">ⓘ</button>
-    </header>
+    <header><span class="mark">Little Diesel <b aria-hidden="true">✦</b></span></header>
     <main id="workshop">
-      <section id="model-stage" aria-label="Engine model">
-        <canvas
-          id="engine"
-          aria-label="A hand-inked diesel engine. Drag to turn; use the zoom buttons to look closer."
-        ></canvas
-        ><svg id="leaders" aria-hidden="true">
-          <path id="part-line" />
-          <circle id="part-anchor" r="6" /></svg
-        ><span id="part-tag" hidden></span>
-
+      <section id="stage" aria-label="Engine model">
+        <canvas id="engine" tabindex="0" aria-label="A hand-inked diesel engine. Turn the wheel with your finger; tap a valve or the injector when it glows."></canvas>
+        <button id="more" class="chip" aria-label="More ways to look" aria-haspopup="dialog">⋯</button>
+        <p id="idle" aria-hidden="true"></p>
       </section>
       <section id="guide" aria-label="Guided engine journey">
-        <div id="guide-content" aria-live="polite">
-          <h1 id="step-title" tabindex="-1"></h1>
-          <p id="step-copy"></p>
-          <div id="answers" role="group" aria-labelledby="step-title"></div>
-          <button id="skip-prediction" class="quiet" hidden>Watch without choosing</button>
-          <p id="feedback"></p>
-          <div id="part-picker" hidden>
-            <label for="part-select">Choose a part</label
-            ><select id="part-select"></select>
-          </div>
-
-        </div>
-
-        <div id="journey-controls">
-          <div id="progress" aria-label="Journey progress"></div>
-          <div class="actions">
-            <button
-              id="back"
-              class="icon not-ready" inert aria-hidden="true"
-              aria-label="Previous step"
-              title="Previous step"
-            >
-              ←</button
-            ><button id="next">
-              Start learning <span aria-hidden="true">→</span></button
-            >
-          </div>
+        <div id="progress" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+        <p id="kicker"></p>
+        <h1 id="title" tabindex="-1"></h1>
+        <p id="copy"></p>
+        <p id="after" hidden></p>
+        <div id="dock">
+          <button id="back" class="ghost" aria-label="Previous step" title="Previous step">←</button>
+          <p id="hint" class="hint" role="status" hidden></p>
+          <button id="next" class="primary"></button>
         </div>
       </section>
-    <dialog id="story-info" aria-labelledby="info-title">
-      <h2 id="info-title">A closer look</h2>
-      <div id="optional-tools"><button id="parts-toggle" aria-expanded="false">
-        Look at parts one by one
-      </button>        <div id="view-tools">
-          <button id="zoom-in" aria-label="Zoom in" title="Zoom in">＋</button
-          ><button id="zoom-out" aria-label="Zoom out" title="Zoom out">
-            −</button
-          ><button
-            id="reset-view"
-            aria-label="Reset model view"
-            title="Reset model view"
-          >
-            ⌾</button
-          ><button
-            id="fullscreen"
-            aria-label="Enter full screen"
-            title="Full screen"
-          >
-            <svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true">
-              <path
-                d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              />
-            </svg>
-          </button>
-          <button id="theme" aria-label="Use dark theme" aria-pressed="false" title="Change theme">☾</button>
-        </div><button
-              id="play"
-              class="icon"
-              aria-label="Play the engine cycle"
-              title="Play the engine cycle"
-            >
-              ▶</button
-            ><button
-              id="reset"
-              class="icon"
-              aria-label="Restart journey"
-              title="Restart journey"
-            >
-              ↺
-            </button></div><p id="context-copy"></p><p id="more-copy"></p>
-      <button id="limits-open" class="quiet">What this model leaves out</button>
-      <button id="info-close">Back to the engine</button>
-    </dialog>
-    <dialog id="limits">
-      <h2>A model, not a whole engine</h2>
-      <p>
-        One cylinder and four strokes, drawn to show the idea. Parts are not to
-        scale. The front of the cylinder head is cut away to expose the valves. Colour suggests changing conditions, not measured temperature.
-        Arrows show motion, not measured force. Real valve timing, camshaft, lubrication and starter are left out.
-      </p>
-      <p>
-        The crank and rod show the motion connection, not a calculation of
-        pressure, efficiency or whether a real engine would start.
-      </p>
-      <button id="limits-close">Back to the engine</button>
-    </dialog>
     </main>
+
+    <dialog id="sheet" aria-labelledby="sheet-title">
+      <div class="bar"><h2 id="sheet-title">More ways to look</h2><button class="x" data-close aria-label="Close">✕</button></div>
+      <div class="row">
+        <button id="theme" class="tool">☾ Dark</button>
+        <button id="zoom-in" class="tool" aria-label="Zoom in">＋</button>
+        <button id="zoom-out" class="tool" aria-label="Zoom out">−</button>
+        <button id="reset-view" class="tool">Reset view</button>
+        <button id="fullscreen" class="tool">Full screen</button>
+      </div>
+      <h3>Look at one part at a time</h3>
+      <div id="part-list"></div>
+      <button id="limits-open" class="tool wide">What this model leaves out</button>
+    </dialog>
+
+    <dialog id="part" aria-labelledby="part-title">
+      <div class="bar"><h2 id="part-title"></h2><button class="x" data-close aria-label="Close">✕</button></div>
+      <p id="part-copy"></p>
+      <button class="tool wide" data-close>Back to the engine</button>
+    </dialog>
+
+    <dialog id="limits" aria-labelledby="limits-title">
+      <div class="bar"><h2 id="limits-title">A model, not a whole engine</h2><button class="x" data-close aria-label="Close">✕</button></div>
+      <p>One cylinder, four strokes, drawn to show the idea. Parts are not to scale. The front of the barrel and head is cut away so you can see inside.</p>
+      <p>Colour suggests changing conditions, not measured temperature. Arrows show motion, not measured force. Real valve timing, camshaft, lubrication and starter are left out.</p>
+      <button class="tool wide" data-close>Back to the engine</button>
+    </dialog>
     <script type="module" src="main.js"></script>
   </body>
 </html>
