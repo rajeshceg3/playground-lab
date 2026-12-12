@@ -18,48 +18,50 @@
 
 :root {
   --ink: #181109;
-  --cream: #241708;
-  --cream-dim: #6b5a3e;
+  --cream: #10233c;
+  --cream-dim: #4a6076;
   --amber: #f0a63c;
   --amber-deep: #b4762a;
+  --amber-text: #8a4d00;
   --terracotta: #c96f4a;
-  --pill-border: rgba(36, 23, 8, .24);
-  --pill-bg: rgba(255, 250, 238, .6);
-  --pill-solid: rgba(255, 250, 238, .88);
-  --page-bg: radial-gradient(120% 90% at 50% 12%, #fdf4de 0%, #f6e7c6 46%, #eedcb8 100%);
-  --pip-bg: radial-gradient(120% 90% at 50% 12%, #f8ebcf 0%, #e8d3a8 100%);
-  --gwin-bg: #f0e4c8;
-  --scrim-bg: linear-gradient(to top, rgba(248,238,218,.94) 0%, rgba(248,238,218,.6) 45%, transparent 100%);
-  --sheet-bg: rgba(58, 42, 20, .38);
-  --sheet-card: #faf3e2;
-  --sheet-border: rgba(36, 23, 8, .14);
-  --sheet-text: #3d2f1c;
-  --btn-quiet-bg: rgba(36, 23, 8, .07);
-  --btn-disabled-bg: rgba(36,23,8,.12);
-  --btn-disabled-ink: rgba(36,23,8,.4);
-  --callout-shadow: 0 1px 10px rgba(255,250,235,.7);
-  --dial-track: linear-gradient(to bottom, rgba(240,166,60,.5), rgba(36,23,8,.14));
+  --pill-border: rgba(16, 35, 60, .24);
+  --pill-bg: rgba(255, 255, 255, .6);
+  --pill-solid: rgba(255, 255, 255, .9);
+  --page-bg: radial-gradient(120% 90% at 50% 12%, #f2f8fd 0%, #ddeaf6 46%, #c9def0 100%);
+  --pip-bg: radial-gradient(120% 90% at 50% 12%, #eef6fc 0%, #d3e4f2 100%);
+  --gwin-bg: #d8e8f4;
+  --scrim-bg: linear-gradient(to top, rgba(242,248,253,.94) 0%, rgba(242,248,253,.6) 45%, transparent 100%);
+  --sheet-bg: rgba(16, 35, 60, .38);
+  --sheet-card: #f4f9fd;
+  --sheet-border: rgba(16, 35, 60, .14);
+  --sheet-text: #23364a;
+  --btn-quiet-bg: rgba(16, 35, 60, .07);
+  --btn-disabled-bg: rgba(16,35,60,.12);
+  --btn-disabled-ink: rgba(16,35,60,.4);
+  --callout-shadow: 0 1px 10px rgba(255,255,255,.75);
+  --dial-track: linear-gradient(to bottom, rgba(240,166,60,.5), rgba(16,35,60,.16));
   --dock-pad-b: max(14px, env(safe-area-inset-bottom));
 }
 :root[data-theme="dark"] {
-  --cream: #f3e7d3;
-  --cream-dim: #c9b795;
-  --pill-border: rgba(243, 231, 211, .26);
-  --pill-bg: rgba(24, 17, 9, .42);
-  --pill-solid: rgba(24,17,9,.86);
-  --page-bg: radial-gradient(120% 90% at 50% 12%, #2a1d11 0%, #1c130b 46%, #120c06 100%);
-  --pip-bg: radial-gradient(120% 90% at 50% 12%, #2a1d11 0%, #120c06 100%);
-  --gwin-bg: #1c130b;
-  --scrim-bg: linear-gradient(to top, rgba(16,11,5,.92) 0%, rgba(16,11,5,.55) 45%, transparent 100%);
-  --sheet-bg: rgba(10, 7, 3, .55);
-  --sheet-card: #221709;
-  --sheet-border: rgba(243,231,211,.14);
-  --sheet-text: #e8dcc6;
-  --btn-quiet-bg: rgba(243,231,211,.1);
-  --btn-disabled-bg: rgba(243,231,211,.14);
-  --btn-disabled-ink: rgba(243,231,211,.45);
+  --cream: #eef4fb;
+  --cream-dim: #9fb4c8;
+  --amber-text: #f0a63c;
+  --pill-border: rgba(238, 244, 251, .26);
+  --pill-bg: rgba(8, 18, 34, .45);
+  --pill-solid: rgba(8,18,34,.88);
+  --page-bg: radial-gradient(120% 90% at 50% 12%, #12283f 0%, #0b1a2e 46%, #060f1c 100%);
+  --pip-bg: radial-gradient(120% 90% at 50% 12%, #12283f 0%, #0b1a2e 100%);
+  --gwin-bg: #0b1a2e;
+  --scrim-bg: linear-gradient(to top, rgba(6,15,28,.92) 0%, rgba(6,15,28,.55) 45%, transparent 100%);
+  --sheet-bg: rgba(4, 10, 20, .55);
+  --sheet-card: #12253f;
+  --sheet-border: rgba(238,244,251,.14);
+  --sheet-text: #dce8f5;
+  --btn-quiet-bg: rgba(238,244,251,.1);
+  --btn-disabled-bg: rgba(238,244,251,.14);
+  --btn-disabled-ink: rgba(238,244,251,.45);
   --callout-shadow: 0 1px 10px rgba(0,0,0,.55);
-  --dial-track: linear-gradient(to bottom, rgba(240,166,60,.5), rgba(243,231,211,.16));
+  --dial-track: linear-gradient(to bottom, rgba(240,166,60,.5), rgba(238,244,251,.16));
 }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -96,7 +98,7 @@ html, body {
   transition: transform .16s cubic-bezier(.34,1.56,.64,1), opacity .2s;
 }
 .pill:active { transform: scale(.92); }
-.pill:disabled { opacity: .32; transform: none; cursor: default; }
+.pill.not-ready { opacity: .32; transform: none; cursor: default; }
 #btnInfo { font-family: 'Fraunces', Georgia, serif; font-style: italic; font-weight: 600; }
 
 
@@ -135,11 +137,14 @@ html, body {
 }
 #callout.show { opacity: 1; transform: none; }
 
+#callout { transition: opacity .45s ease; }
+#callout.muted { opacity: .70; }
+
 
 #btnNext {
   width: 100%; min-height: 56px;
   border: none; border-radius: 16px;
-  background: var(--amber); color: #241708;
+  background: var(--amber); color: #10233c;
   font-size: 17px; font-weight: 700; letter-spacing: .01em;
   font-family: inherit;
   box-shadow: 0 3px 0 var(--amber-deep), 0 10px 24px rgba(0,0,0,.38);
@@ -151,7 +156,7 @@ html, body {
   transform: scale(.965) translateY(2px);
   box-shadow: 0 1px 0 var(--amber-deep), 0 4px 10px rgba(0,0,0,.3);
 }
-#btnNext:disabled {
+#btnNext.not-ready {
   background: var(--btn-disabled-bg); color: var(--btn-disabled-ink);
   box-shadow: none; cursor: default; transform: none;
 }
@@ -209,7 +214,7 @@ html, body {
   border: 1px solid rgba(255,235,200,.55);
   box-shadow: 0 3px 0 var(--amber-deep), 0 8px 18px rgba(0,0,0,.4);
 }
-#dialKnob::after { content: ''; position: absolute; inset: 14px; border-radius: 50%; border: 2px solid rgba(36,23,8,.4); }
+#dialKnob::after { content: ''; position: absolute; inset: 14px; border-radius: 50%; border: 2px solid rgba(16,35,60,.4); }
 #dial:focus-visible #dialKnob { outline: 2px solid var(--cream); outline-offset: 3px; }
 
 /* ---------- info sheet ---------- */
@@ -240,7 +245,7 @@ html, body {
   font-size: 14px; margin: 18px 0 6px; color: var(--cream-dim);
 }
 #sheetCard p { font-size: 14.5px; line-height: 1.55; margin: 0; color: var(--sheet-text); }
-#sheetCard .refs a { color: var(--amber); text-decoration: none; font-size: 14px; line-height: 1.8; }
+#sheetCard .refs a { color: var(--amber-text); text-decoration: none; font-size: 14px; line-height: 1.8; }
 #btnCloseSheet {
   margin-top: 18px; width: 100%; min-height: 48px;
   border-radius: 14px; border: 1px solid var(--pill-border);
@@ -253,10 +258,10 @@ html, body {
   .swap { animation: none; }
 }
 #sheetCard p + p { margin-top: 10px; }
-#sheetCard .fine { font-size: 12.5px; color: var(--cream-dim); }
+#sheetCard .fine { font-size: 14px; color: var(--cream-dim); }
 #callout span { display: block; text-wrap: balance; }
 #callout em { font-style: italic; }
-#callout strong { font-weight: 600; color: var(--amber); font-style: normal; }
+#callout strong { font-weight: 600; color: var(--amber-text); font-style: normal; }
 
 /* interaction cues: wrong-tap chip flash + soft scrim pulse + dial idle pulse */
 #callout.chip-flash {
@@ -297,6 +302,45 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--cream); outline
   #g2 { left: 106px; }
   #stage.orbitview { top: 158px; bottom: 136px; }
 }
-@media (max-height: 430px) and (min-width: 600px) {
-  #stage.orbitview { top: 58px; bottom: 112px; left: 204px; }
+@media (max-height: 430px) {
+  #stage.orbitview { top: 58px; bottom: 122px; left: min(204px, 36vw); }
+}
+
+/* v2.1 (3E): About card never inner-scrolls at 320x568, 390x844, 568x320. */
+#sheetCard { max-height: none; overflow: visible; }
+@media (max-width: 360px) {
+  #sheetCard { padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); }
+  #sheetCard h2 { font-size: 16px; margin: 0 0 4px; }
+  #sheetCard p { font-size: 14px; line-height: 1.28; }
+  #sheetCard p + p { margin-top: 4px; }
+  #sheetCard h3 { margin: 8px 0 2px; }
+  #btnCloseSheet { margin-top: 8px; min-height: 44px; }
+}
+@media (max-height: 420px) {
+  #sheetCard { max-width: none; width: calc(100% - 8px); margin: 0 4px; padding: 6px 10px; border-radius: 14px; border-bottom: 1px solid var(--sheet-border);
+    display: grid; grid-template-columns: minmax(0,1fr) 132px; column-gap: 8px; align-items: start; }
+  #sheetCard h2 { grid-column: 1; grid-row: 1; margin: 0; font-size: 15px; }
+  #sheetCard > p:not(.refs) { grid-column: 1; font-size: 14px; line-height: 1.2; }
+  #sheetCard > p:nth-of-type(1) { grid-row: 2; }
+  #sheetCard > p:nth-of-type(2) { grid-row: 3; margin-top: 2px; }
+  #sheetCard h3 { grid-column: 2; grid-row: 1; margin: 0 0 2px; }
+  #sheetCard .refs { grid-column: 2; grid-row: 2 / 5; margin: 0; }
+  #sheetCard .refs a { line-height: 1.15; }
+  #btnCloseSheet { grid-column: 1; grid-row: 4; width: 100%; margin: 6px 0 0; min-height: 44px; }
+}
+
+/* v9.3 short landscape: pills in one column at the top-right, ground windows top-left,
+   orbit in the free area between them, thin dock below. No overlaps. */
+@media (max-height: 430px) and (orientation: landscape) {
+  #hud { left: auto; right: 0; bottom: auto; padding: 6px max(8px, env(safe-area-inset-right)) 0 0; }
+  #corner { flex-direction: column; gap: 3px; }
+  .gwin, #stage.pip { top: 8px; width: 84px; height: 84px; }
+  #g2 { left: 106px; }
+  #stage.orbitview { top: 4px; bottom: 96px; left: 200px; right: 56px; }
+  #dock { right: 56px; padding: 0 8px 8px 14px; gap: 4px; }
+  #callout { min-height: 24px; font-size: 15px; line-height: 1.2; }
+  #btnNext { min-height: 48px; margin-top: 2px; }
+  #scrim { height: 110px; right: 56px; }
+  #dialWrap { right: 66px; top: 4px; transform: none; }
+  #dial { height: min(62vh, 200px); }
 }

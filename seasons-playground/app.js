@@ -58,7 +58,7 @@ const stageEl = document.getElementById('stage');
 const space = new View(stageEl, 36);
 const scene = space.scene;
 
-const spaceHemi = new THREE.HemisphereLight(0xf7e8d0, 0x3a2a1c, 0.6);
+const spaceHemi = new THREE.HemisphereLight(0xe8f2fb, 0x14202e, 0.6);
 scene.add(spaceHemi);
 const sunLight = new THREE.PointLight(0xffe2b8, 2.6, 0, 0);
 scene.add(sunLight);
@@ -71,7 +71,7 @@ scene.add(sunLight);
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  const stars = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xf7e6c8, size: 0.22, transparent: true, opacity: 0.7 }));
+  const stars = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xeaf2ff, size: 0.22, transparent: true, opacity: 0.7 }));
   scene.add(stars);
 }
 
@@ -89,7 +89,7 @@ const orbit = new THREE.LineLoop(
   new THREE.BufferGeometry().setFromPoints(Array.from({ length: 200 }, (_, i) => {
     const a = i / 200 * Math.PI * 2; return new THREE.Vector3(Math.cos(a) * R, 0, -Math.sin(a) * R);
   })),
-  new THREE.LineBasicMaterial({ color: 0xf3e7d3, transparent: true, opacity: 0.22 })
+  new THREE.LineBasicMaterial({ color: 0xdfeaf7, transparent: true, opacity: 0.22 })
 );
 scene.add(orbit);
 
@@ -114,7 +114,7 @@ function earthTexture() {
       x.beginPath(); x.arc(cx + Math.cos(a) * d, cy + Math.sin(a) * d * 0.6, r * (0.45 + rnd() * 0.4), 0, 7); x.fill();
     }
   };
-  const L1 = '#d9a35f', L2 = '#c98d52', L3 = '#b56a48';
+  const L1 = '#5f9e5a', L2 = '#4c8a4e', L3 = '#3d7458';
   blob(-100, 46, 95, L1); blob(-105, 30, 45, L2);
   blob(-60, -14, 55, L2); blob(-64, -32, 30, L1);
   blob(18, 6, 62, L1); blob(20, -22, 42, L3); blob(8, 38, 26, L2);
@@ -133,8 +133,9 @@ earth.add(new THREE.Mesh(new THREE.SphereGeometry(ER, 64, 40),
   new THREE.MeshStandardMaterial({ map: earthTexture(), roughness: 0.85, metalness: 0.05 })));
 
 // axis line through Earth (local +Y is north)
+let orbitBase = 0xdfeaf7, axisBase = 0xdfeaf7;
 const AX = 0.98;
-const axisMat = new THREE.MeshBasicMaterial({ color: 0xf3e7d3, transparent: true, opacity: 0.85 });
+const axisMat = new THREE.MeshBasicMaterial({ color: 0xdfeaf7, transparent: true, opacity: 0.85 });
 const axis = new THREE.Mesh(new THREE.CylinderGeometry(0.0065, 0.0065, AX * 2, 8), axisMat);
 earth.add(axis);
 const northTip = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.09, 12), new THREE.MeshBasicMaterial({ color: 0xf0a63c }));
@@ -166,7 +167,7 @@ scene.add(hintRing);
 // naming step: tilt arc + vertical reference + orbit-plane ring (placed at Earth)
 const tiltGuide = new THREE.Group();
 scene.add(tiltGuide);
-const guideMat = new THREE.LineBasicMaterial({ color: 0xf3e7d3, transparent: true, opacity: 0 });
+const guideMat = new THREE.LineBasicMaterial({ color: 0xdfeaf7, transparent: true, opacity: 0 });
 const arcMat = new THREE.LineBasicMaterial({ color: 0xf0a63c, transparent: true, opacity: 0 });
 const vertLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, -AX, 0), new THREE.Vector3(0, AX, 0)]), guideMat);
 const planeRing = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(
@@ -192,9 +193,9 @@ class Ground {
     this.sky = document.createElement('canvas'); this.sky.width = 4; this.sky.height = 128;
     this.skyTex = new THREE.CanvasTexture(this.sky); this.skyTex.colorSpace = THREE.SRGBColorSpace;
     s.background = this.skyTex;
-    this.hemi = new THREE.HemisphereLight(0xfff0d8, 0x806040, 0.9); s.add(this.hemi);
+    this.hemi = new THREE.HemisphereLight(0xf0f7ff, 0x4a5a40, 0.9); s.add(this.hemi);
     this.dir = new THREE.DirectionalLight(0xffe2b8, 1.2); s.add(this.dir);
-    this.groundMat = new THREE.MeshStandardMaterial({ color: 0xd9b36a, roughness: 1 });
+    this.groundMat = new THREE.MeshStandardMaterial({ color: 0x7fae6e, roughness: 1 });
     const ground = new THREE.Mesh(new THREE.CircleGeometry(80, 64), this.groundMat);
     ground.rotation.x = -Math.PI / 2; s.add(ground);
     // stick + shadow (little view)
@@ -204,7 +205,7 @@ class Ground {
     const ball = new THREE.Mesh(new THREE.SphereGeometry(0.09, 16, 12), new THREE.MeshStandardMaterial({ color: 0xc96f4a, roughness: .6 }));
     ball.position.y = 0.84;
     this.stick.add(rod, ball); s.add(this.stick);
-    this.shadow = new THREE.Mesh(new THREE.PlaneGeometry(1, 0.11), new THREE.MeshBasicMaterial({ color: 0x1c130b, transparent: true, opacity: 0.45 }));
+    this.shadow = new THREE.Mesh(new THREE.PlaneGeometry(1, 0.11), new THREE.MeshBasicMaterial({ color: 0x0e1a26, transparent: true, opacity: 0.45 }));
     this.shadow.rotation.x = -Math.PI / 2; this.shadow.position.y = 0.006; s.add(this.shadow);
     // sun disc
     this.sun = new THREE.Mesh(new THREE.SphereGeometry(0.2, 24, 16), new THREE.MeshBasicMaterial({ color: 0xffe2a8 }));
@@ -213,12 +214,17 @@ class Ground {
     s.add(this.sun, this.sunGlow);
     // beam mode objects
     this.beamGroup = new THREE.Group(); this.beamGroup.visible = false; s.add(this.beamGroup);
-    this.grid = new THREE.GridHelper(6, 24, 0xf3e7d3, 0xf3e7d3);
+    this.grid = new THREE.GridHelper(6, 24, 0xdfeaf7, 0xdfeaf7);
     this.grid.position.y = 0.003; this.grid.material.transparent = true; this.grid.material.opacity = 0.22;
     this.grid.visible = false; s.add(this.grid);
     this.foot = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: 0xffb43c, transparent: true, opacity: 0.85 }));
     this.foot.rotation.x = -Math.PI / 2; this.foot.position.y = 0.008; this.beamGroup.add(this.foot);
     this.beamMesh = null; this.beamEdges = null;
+    // v9.3: amber trail of the Sun's noon height over the year (little window, year beats only)
+    this.trailMax = 600; this.trailPos = new Float32Array(this.trailMax * 3); this.trailN = 0; this.trailOn = false;
+    const tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.BufferAttribute(this.trailPos, 3)); tg.setDrawRange(0, 0);
+    this.trail = new THREE.Points(tg, new THREE.PointsMaterial({ color: 0xf0a63c, size: 0.16, transparent: true, opacity: 0.95, depthWrite: false }));
+    this.trail.frustumCulled = false; s.add(this.trail);
     this.big = false; this.zeta = 0; this.lastKey = '';
     this.cam = { dist: 7, y: 1.2, oy: 0 };
   }
@@ -229,6 +235,7 @@ class Ground {
     const sgn = z >= 0 ? 1 : -1;            // +1: sun toward -x ("south" side of a northern patch)
     const sa = Math.sin(alt), ca = Math.cos(alt);
     const dirv = new THREE.Vector3(-sgn * ca, sa, 0);
+    if (!this.trailOn && this.trailN) { this.trailN = 0; this.trail.geometry.setDrawRange(0, 0); }
     const key = z.toFixed(2) + (this.big ? 'b' : 's');
     if (key !== this.lastKey) {
       this.lastKey = key;
@@ -236,15 +243,19 @@ class Ground {
       // sky
       const x = this.sky.getContext('2d'), g = x.createLinearGradient(0, 0, 0, 128);
       const top = new THREE.Color().lerpColors(new THREE.Color(0x2c3e55), new THREE.Color(0x6f9fba), t);
-      const bot = new THREE.Color().lerpColors(new THREE.Color(0xc9a68c), new THREE.Color(0xf6dba8), t);
+      const bot = new THREE.Color().lerpColors(new THREE.Color(0x9fb8c8), new THREE.Color(0xe8f2f8), t);
       g.addColorStop(0, '#' + top.getHexString()); g.addColorStop(1, '#' + bot.getHexString());
       x.fillStyle = g; x.fillRect(0, 0, 4, 128); this.skyTex.needsUpdate = true;
-      this.groundMat.color.lerpColors(new THREE.Color(0xa9b3ae), new THREE.Color(0xdcb06a), t);
+      this.groundMat.color.lerpColors(new THREE.Color(0x8fa896), new THREE.Color(0x5fae6a), t);
       this.hemi.intensity = lerp(0.5, 0.95, t);
       this.dir.intensity = lerp(0.55, 1.35, t);
       this.dir.position.copy(dirv).multiplyScalar(6);
       const sd = dirv.clone().multiplyScalar(this.big ? 2.1 : 2.7);
       this.sun.position.copy(sd); this.sunGlow.position.copy(sd);
+      if (!this.big && this.trailOn) {
+        const n = this.trailN, last = n ? new THREE.Vector3(this.trailPos[(n-1)*3], this.trailPos[(n-1)*3+1], this.trailPos[(n-1)*3+2]) : null;
+        if (!last || last.distanceTo(sd) > 0.05) { if (n < this.trailMax) { this.trailPos.set([sd.x, sd.y, sd.z - 0.01], n * 3); this.trailN++; } this.trail.geometry.attributes.position.needsUpdate = true; this.trail.geometry.setDrawRange(0, this.trailN); }
+      }
       // shadow
       const len = clamp(0.84 / Math.tan(alt), 0.2, 3.2);
       this.shadow.scale.x = len; this.shadow.position.x = sgn * len / 2;
@@ -266,7 +277,7 @@ class Ground {
     this.beamEdges = new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({ color: 0xffe2b0, transparent: true, opacity: 0.7 }));
     this.beamGroup.add(this.beamMesh, this.beamEdges);
     this.foot.scale.set(L, depth, 1);
-    this.foot.material.color.lerpColors(new THREE.Color(0x7a6a4a), new THREE.Color(0xffb02e), t);
+    this.foot.material.color.lerpColors(new THREE.Color(0x5f7a4a), new THREE.Color(0xffb02e), t);
     this.foot.material.opacity = lerp(0.55, 0.95, t);
   }
   frame() {
@@ -310,29 +321,41 @@ const st = {
 let routePhase = 'action', autoAction = null, leanPass = 0, zeroRun = false;
 const STEPS = [
   { text: 'Northern summer is not caused by being closer to the Sun.<br>Earth is farthest away in July.<br><em>So what makes summer?</em>', next: 'Show me', ready: true },
-  { text: 'Follow one patch of ground through a year.', done: 'The same patch: the Sun climbs high, drops low, climbs again.', gate: 300 * D2R },
+  { text: 'What happens to one patch of ground through a year?', done: 'The same patch: the Sun climbs high, drops low, climbs again.', gate: 300 * D2R },
   { text: 'What changes when Earth has no tilt?', done: 'No tilt. The Sun never changes height. No seasons.', gate: 270 * D2R },
   { text: 'One beam of sunlight. What changes when the ground leans?', done: 'Straight on: small and strong. Slanted: spread thin and weak.' },
   { text: 'That lean has a name: <strong>axial tilt</strong>.<br>23.4\u00b0, always pointing the same way in space.', ready: true },
-  { text: 'Follow the north and south through the same year.', done: 'When the north leans toward the Sun, the south leans away. Opposite seasons.', gate: 300 * D2R, final: true },
+  { text: 'When the north has summer, what season does the south get?', done: 'When the north leans toward the Sun, the south leans away. Opposite seasons.', gate: 300 * D2R, final: true },
 ];
 
 /* =====================================================================
    UI
    ===================================================================== */
 const $ = id => document.getElementById(id);
+
+/* ---- shared sound, v2.1: WebAudio cues armed on first real tap, session mute pill ---- */
+const Sfx=(()=>{let ctx=null,on=false,muted=false;
+function arm(){if(!on){try{ctx=ctx||new(window.AudioContext||window.webkitAudioContext)();if(ctx&&ctx.state==='suspended')ctx.resume();on=!!ctx}catch(e){on=false}}}
+function tone(f,t0,dur,g,type){if(!on||!ctx||muted)return;try{const o=ctx.createOscillator(),gn=ctx.createGain(),s=ctx.currentTime+t0;o.type=type||'sine';o.frequency.value=f;gn.gain.setValueAtTime(0,s);gn.gain.linearRampToValueAtTime(g,s+.012);gn.gain.exponentialRampToValueAtTime(.0001,s+dur);o.connect(gn);gn.connect(ctx.destination);o.start(s);o.stop(s+dur+.05)}catch(e){}}
+return{arm,isOn:()=>on,isMuted:()=>muted,toggleMute:()=>{muted=!muted;return muted},
+click(){tone(1250,0,.06,.07,'triangle')},
+chime(){tone(660,0,.18,.08,'triangle');tone(880,.14,.26,.07,'triangle')},
+zap(){tone(220,0,.3,.09,'sawtooth');tone(110,.05,.35,.07,'sawtooth')},
+tone}})();
+addEventListener('pointerdown',()=>Sfx.arm(),{capture:true});
 const callout = $('callout'), btnNext = $('btnNext'), nextLabel = $('nextLabel');
 const btnBack = $('btnBack'), btnReset = $('btnReset'), btnInfo = $('btnInfo');
 const dialWrap = $('dialWrap'), dial = $('dial'), knob = $('dialKnob'), sheet = $('sheet');
 
 let sayTimer;
+/* gate fix: the wait scales with the sentence, so a slow reader is not beaten by the ring */
+const cueDelay = (q) => REDUCED ? 1800 : Math.min(4600, Math.max(2200, 1000 + (q || '').length * 1000 / 26));
 function say(html) {
   clearTimeout(sayTimer);
   callout.classList.remove('show');
-  sayTimer = setTimeout(() => { callout.innerHTML = '<span>' + html + '</span>'; callout.classList.add('show'); }, REDUCED ? 0 : 160);
+  sayTimer = setTimeout(() => { callout.innerHTML = '<span>' + html + '</span>'; callout.classList.add('show'); st.cueAt = performance.now() + cueDelay(html.replace(/<[^>]+>/g, '')); }, REDUCED ? 0 : 160);
 }
 function showControl(button, ready) {
-  button.disabled = !ready;
   button.classList.toggle('not-ready', !ready);
   button.inert = !ready;
   button.setAttribute('aria-hidden', String(!ready));
@@ -481,7 +504,7 @@ function check() {
   if (st.step === 2) ok = zeroRun && st.zeroSeen && span >= s.gate;
   if (st.step === 3) { st.tauMax = Math.max(st.tauMax, st.tauT); st.tauMin = Math.min(st.tauMin, st.tauT); ok = st.tauMax > 20 * D2R && st.tauMin < -20 * D2R; }
   if (st.step === 5) ok = span >= s.gate;
-  if (ok) { st.done = true; routePhase = autoAction ? 'moving' : 'held'; paintRoute(); }
+  if (ok) { st.done = true; routePhase = autoAction ? 'moving' : 'held'; paintRoute(); Sfx.chime(); }
 }
 
 function enter(i, silent) {
@@ -513,7 +536,8 @@ function enter(i, silent) {
   paintRoute();
 }
 btnNext.addEventListener('click', () => {
-  if (btnNext.disabled || autoAction) return;
+  if (btnNext.classList.contains('not-ready') || autoAction) return;
+  Sfx.click();
   const s = STEPS[st.step];
   if (routePhase === 'held') { routePhase = 'observed'; say(s.done); paintRoute(); return; }
   if (s.ready || routePhase === 'observed') {
@@ -525,7 +549,7 @@ btnNext.addEventListener('click', () => {
   if (st.step === 3) { startAction('lean', leanPass ? 0 : 1); return; }
   startAction('orbit', st.thetaT + (REDUCED ? 90 : 360) * D2R);
 });
-btnBack.addEventListener('click', () => { if (!btnBack.disabled && st.step > 0) enter(st.step - 1); });
+btnBack.addEventListener('click', () => { if (!btnBack.classList.contains('not-ready') && st.step > 0) enter(st.step - 1); });
 btnReset.addEventListener('click', () => { st.theta = st.thetaT = 13 * D2R; st.eps = st.epsT = EPS; st.tau = st.tauT = 0; enter(0); });
 const background = [stageEl, g1el, g2el, $('hud'), dialWrap, $('dock')];
 let returnFocus = null;
@@ -579,6 +603,13 @@ function frame(now) {
   st.A.lerp(At, ease(dt, 10)).normalize();
   const A = st.A;
   earth.position.copy(E);
+  /* v9.3: Earth reads larger in the orbit views; the no-tilt beat gets its own amber axis; the year beat tints the orbit */
+  {const portrait = innerHeight > innerWidth, big = (st.step === 3 || st.step === 4);
+   earth.scale.setScalar(big ? 1 : (portrait ? 1.5 : 1.2));
+   const notilt = st.step === 2, year = st.step === 1 || st.step === 5;
+   axis.scale.set(notilt ? 3.4 : 1.8, 1, notilt ? 3.4 : 1.8);
+   if(notilt)axisMat.color.setHex(0xf0a63c);else axisMat.color.setHex(axisBase);
+   if(year)orbit.material.color.setHex(0xf0a63c);else orbit.material.color.setHex(orbitBase);}
   const s = E.clone().multiplyScalar(-1 / R);          // unit vector Earth -> Sun
   mV.copy(s).addScaledVector(A, -s.dot(A)).normalize(); // noon meridian direction
   zV.crossVectors(mV, A);
@@ -597,7 +628,7 @@ function frame(now) {
   arcMat.opacity += ((showG ? 1 : 0) - arcMat.opacity) * ease(dt, 6);
   tiltGuide.position.copy(E);
   beamLine.material.opacity = st.camMode === 'orbit' ? 0.28 : 0;
-  orbit.material.opacity = st.camMode === 'orbit' ? 0.22 : 0.0;
+  orbit.material.opacity = st.camMode === 'orbit' ? ((st.step === 1 || st.step === 5) ? 0.8 : 0.22) : 0.0;
 
   // camera
   const cam = space.camera, a = space.aspect, th = Math.tan(cam.fov * D2R / 2);
@@ -606,17 +637,22 @@ function frame(now) {
     const el = 54 * D2R;
     const dW = (R + ER * 1.5) * 1.08 / (th * Math.min(a, 1.6));
     const dH = R * 1.0 / (th * 0.62);
-    const dd = Math.max(dW, a < 1 ? 0 : dH);
+    let dd = Math.max(dW, a < 1 ? 0 : dH);
+    if (a >= 1 && space.h < 420) { // v9.3 short landscape: the orbit fills its stage box
+      const dX = (R + ER * 1.25) * 1.0 / (th * a), dY = (R * Math.sin(el) + ER * 1.05) / th;
+      dd = Math.max(dX, dY);
+    }
     pos = tmpV.clone().set(0, Math.sin(el) * dd, Math.cos(el) * dd);
     tgt = new THREE.Vector3(0, 0, 0);
-    oy = a < 1 ? -space.h * 0.05 : -space.h * 0.02;
+    oy = (a >= 1 && space.h < 420) ? 0 : (a < 1 ? -space.h * 0.05 : -space.h * 0.02);
   } else {
     const pip = stageEl.classList.contains('pip');
-    const half = pip ? 1.75 * ER : 1.7 * ER;
+    const short = !pip && space.h < 420; // short landscape: shrink + lift the globe so the caption never crosses it
+    const half = pip ? 1.75 * ER : (short ? 2.4 : 1.7) * ER;
     const dd = Math.max(half / (th * Math.min(a, 1)), half / th * (a < 1 ? 0 : 1));
     pos = E.clone().add(new THREE.Vector3(-0.34 * dd, 0.14 * dd, 0.93 * dd));
     tgt = E.clone();
-    oy = pip ? 0 : space.h * 0.07;
+    oy = pip ? 0 : space.h * (short ? 0.16 : 0.07);
   }
   const kc = snap-- > 0 ? 1 : ease(dt, 5);
   st.cam.pos.lerp(pos, kc); st.cam.tgt.lerp(tgt, kc); st.cam.oy += (oy - st.cam.oy) * kc;
@@ -631,13 +667,15 @@ function frame(now) {
     chipFlash();
   }
   // hint ring
-  const showRing = st.hintRingOn && st.camMode === 'orbit' && (!st.dragged || now < st.nudgeUntil);
+  const showRing = st.hintRingOn && st.camMode === 'orbit' && (!st.dragged || now < st.nudgeUntil) && now >= (st.cueAt || 0);
+  if (callout.classList.contains('muted') !== !!showRing) callout.classList.toggle('muted', !!showRing);
   hintRing.position.copy(E); hintRing.quaternion.copy(cam.quaternion);
   const target = showRing ? (REDUCED ? 0.8 : 0.35 + 0.45 * (0.5 + 0.5 * Math.sin(now / 520))) : 0;
   hintRing.material.opacity += (target - hintRing.material.opacity) * ease(dt, 6);
   const rs = REDUCED ? 1 : 1 + 0.06 * Math.sin(now / 520); hintRing.scale.setScalar(rs * (st.camMode === 'orbit' ? 1 : 0.01));
 
   space.renderer.render(scene, cam);
+  gN.trailOn = gS.trailOn = (st.step === 1 || st.step === 5) && st.eps > 1.2 * D2R;
   if (!g1el.hidden) gN.update(zetaN, dt);
   if (!g2el.hidden) gS.update(zetaS, dt);
   requestAnimationFrame(frame);
@@ -666,7 +704,7 @@ window.__seasons = {
   earthXY() { const v = st.E.clone().project(space.camera); return [stageEl.getBoundingClientRect().left + (v.x + 1) / 2 * stageEl.clientWidth, stageEl.getBoundingClientRect().top + (1 - v.y) / 2 * stageEl.clientHeight]; },
   span() { return (st.thMax - st.thMin) / D2R; },
   done() { return st.done; },
-  nextDisabled() { return btnNext.disabled; },
+  nextDisabled() { return btnNext.classList.contains('not-ready'); },
   phase() { return routePhase; },
   enter,
 };
@@ -676,16 +714,20 @@ function applyTheme(mode, persist) {
   const day = mode !== 'dark';
   if (day) delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = 'dark';
   const starPts = scene.children.find(o => o.isPoints);
-  if (starPts) { starPts.material.color.set(day ? 0x8a6d3b : 0xf7e6c8); starPts.material.opacity = day ? 0.5 : 0.7; }
-  orbit.material.color.set(day ? 0x6b5a3e : 0xf3e7d3);
-  axisMat.color.set(day ? 0x4a3a26 : 0xf3e7d3);
+  if (starPts) { starPts.material.color.set(day ? 0x4a6076 : 0xeaf2ff); starPts.material.opacity = day ? 0.5 : 0.7; }
+  orbitBase = day ? 0x4a6076 : 0xdfeaf7; axisBase = day ? 0x2c4258 : 0xdfeaf7;
+  orbit.material.color.setHex(orbitBase);
+  axisMat.color.setHex(axisBase);
   guideMat.color.copy(axisMat.color);
-  spaceHemi.groundColor.set(day ? 0x8a7048 : 0x3a2a1c);
+  spaceHemi.groundColor.set(day ? 0x5a7050 : 0x14202e);
   const b = $('btnTheme');
   b.innerHTML = day ? '&#9790;' : '&#9788;';
-  b.setAttribute('aria-label', day ? 'Use dark theme' : 'Use light theme');
+  b.setAttribute('aria-label', day ? 'Switch to dark' : 'Switch to light');
   b.setAttribute('aria-pressed', String(!day));
   if (persist) try { localStorage.setItem(THEME_KEY, day ? 'light' : 'dark'); } catch (e) {}
 }
 $('btnTheme').addEventListener('click', () => applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark', true));
+$('btnSound').addEventListener('click', () => { Sfx.arm(); const m = Sfx.toggleMute(); const b = $('btnSound');
+  b.setAttribute('aria-pressed', String(!m)); b.setAttribute('aria-label', m ? 'Turn sound on' : 'Turn sound off');
+  b.innerHTML = m ? '&#128263;' : '&#128266;'; if (!m) Sfx.chime(); });
 { let t = 'light'; try { t = localStorage.getItem(THEME_KEY) || 'light'; } catch (e) {} applyTheme(t, false); }
