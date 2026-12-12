@@ -63,6 +63,9 @@ html, body {
   pointer-events: none; z-index: 5;
 }
 #hud button { pointer-events: auto; }
+/* Contrast: the warm wall under the title holds 0.366-0.429 luminance in light, so the
+   title needs a darker ink there; dark and kids keep the theme's own value. */
+:root[data-theme="light"] #wordmark { color: #33281A; }
 #wordmark {
   font-family: 'Fraunces', Georgia, serif;
   font-weight: 600; font-size: 14px; letter-spacing: .01em; white-space: nowrap;
@@ -117,6 +120,8 @@ html, body {
   pointer-events: none; z-index: 4;
   opacity: .92;
 }
+:root { --callout-wash: rgba(246,232,205,.94); --callout-wash-soft: rgba(246,232,205,.62); }
+:root[data-theme="dark"] { --callout-wash: rgba(24,16,7,.90); --callout-wash-soft: rgba(24,16,7,.55); }
 :root[data-theme="light"] #scrim, :root[data-theme="kids"] #scrim {
   opacity: .8;
   background: linear-gradient(to top, rgba(246,232,205,.94) 0%, rgba(246,232,205,.6) 45%, transparent 100%);
@@ -144,8 +149,9 @@ html, body {
   font-style: italic; font-size: 18px; line-height: 1.3;
   color: var(--cream);
   text-shadow: 0 1px 10px var(--scrim-mid);
-  padding: 0 8px;
+  padding: 6px 10px; border-radius: 18px;
   opacity: 0; transform: translateY(6px);
+  background: radial-gradient(ellipse 130% 120% at 50% 58%, var(--callout-wash) 0%, var(--callout-wash-soft) 58%, transparent 100%);
   transition: opacity .45s ease, transform .45s ease;
 }
 #callout.show { opacity: 1; transform: none; }
