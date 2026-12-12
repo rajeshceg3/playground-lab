@@ -281,3 +281,31 @@ button:focus-visible, a:focus-visible, #dial:focus-visible, #dial:focus-visible 
 .back-slot { display:block; width:44px; height:44px; }
 #btnNext[hidden], #btnBack[hidden] { display:none!important; }
 #btnNext.ready { animation:none; }
+
+/* ---------- cue timing: the ring waits for the sentence ---------- */
+#dialLabel {
+  position: absolute; left: 50%; top: -24px; transform: translateX(-50%);
+  font-size: 12px; line-height: 1; letter-spacing: .06em;
+  color: var(--water-ink); opacity: .82; text-shadow: 0 1px 0 var(--water-surface);
+  pointer-events: none; user-select: none; -webkit-user-select: none; white-space: nowrap;
+}
+#dialKnob.cue::before {
+  content: ''; position: absolute; inset: -9px; border-radius: 50%;
+  border: 2px solid var(--water-focus); box-shadow: 0 0 0 5px var(--water-surface);
+  opacity: .85; pointer-events: none;
+}
+@keyframes knob-nudge {
+  0%   { transform: translate(-50%, -50%); }
+  40%  { transform: translate(-50%, calc(-50% - 14px)); }
+  100% { transform: translate(-50%, -50%); }
+}
+#dialKnob.nudge { animation: knob-nudge .8s cubic-bezier(.4,0,.2,1) 1; }
+@media (prefers-reduced-motion: reduce) {
+  #dialKnob.nudge { animation: none; }
+  #dialLabel.cue::after { content: ' \2191'; }
+}
+
+/* Settings live in the About sheet; the step screen carries one instruction and one control. */
+#settings { display: grid; gap: 8px; margin: 6px 0 0; }
+.rowbtn { width: 100%; min-height: 48px; border-radius: 12px; border: 1px solid var(--water-edge); background: transparent; color: var(--water-ink); font-size: 15px; font-weight: 600; text-align: left; padding: 0 14px; cursor: pointer; }
+.rowbtn:active { box-shadow: inset 0 0 0 2px var(--water-edge); }

@@ -16,13 +16,12 @@
 <header id="hud">
   <nav id="corner" aria-label="Quiet controls">
     <span class="back-slot"><button id="btnBack" class="pill" aria-label="Back one step" hidden>&larr;</button></span>
-    <button id="btnReset" class="pill" aria-label="Start over">&#8634;</button>
-    <button id="btnTheme" aria-label="Color mode">Light</button>
     <button id="btnInfo" class="pill" aria-label="About this playground">i</button>
   </nav>
 </header>
 
 <div id="dialWrap" hidden>
+  <span id="dialLabel" aria-hidden="true">warmth</span>
   <div id="dial" role="slider" aria-label="Warmth" aria-valuemin="0" aria-valuemax="100" aria-valuenow="20" tabindex="0">
     <div id="dialTrack"></div>
     <div id="dialKnob"></div>
@@ -47,6 +46,11 @@
       <a href="https://spaceplace.nasa.gov/water-cycle/en/" target="_blank" rel="noopener">NASA Space Place: The water cycle</a><br>
       <a href="https://www.noaa.gov/education/resource-collections/freshwater" target="_blank" rel="noopener">NOAA: Freshwater resources</a>
     </p>
+    <h3>Settings</h3>
+    <div id="settings">
+      <button id="btnReset" class="rowbtn" aria-label="Start over">Start over</button>
+      <button id="btnTheme" class="rowbtn" aria-label="Color mode">Light</button>
+    </div>
     <button id="btnCloseSheet">Close</button>
   </div>
 </div>

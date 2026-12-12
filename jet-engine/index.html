@@ -14,9 +14,6 @@
   <div id="wordmark">The Jet Engine</div>
   <nav id="corner" aria-label="Quiet controls">
     <button id="btnBack" class="pill not-ready" inert aria-hidden="true" aria-label="Back one step" disabled>&larr;</button>
-    <button id="btnReset" class="pill not-ready" inert aria-hidden="true" aria-label="Start over">&#8634;</button>
-    <button id="btnMotion" class="pill" aria-label="Switch to still view">Ⅱ</button>
-    <button id="btnPalette" class="pill" aria-label="Switch to Dark palette">Dark</button>
     <button id="btnInfo" class="pill" aria-label="About this playground">i</button>
   </nav>
 </header>
@@ -26,7 +23,6 @@
   <div id="callout" aria-live="polite"></div>
   <div id="statusRow">
     <div id="dots" aria-hidden="true"></div>
-    <div id="hint"></div>
   </div>
   <button id="btnNext" class="not-ready" inert aria-hidden="true" disabled><span id="nextLabel">Next</span></button>
 </footer>
@@ -48,6 +44,12 @@
       <a href="https://en.wikipedia.org/wiki/Turbojet" target="_blank" rel="noopener">Turbojet</a><br>
       <a href="https://en.wikipedia.org/wiki/Jet_engine" target="_blank" rel="noopener">Jet engine</a>
     </p>
+    <h3>Settings</h3>
+    <div id="settings">
+      <button id="btnReset" class="rowbtn not-ready" inert aria-hidden="true">Start over</button>
+      <button id="btnMotion" class="rowbtn" aria-label="Switch to still view">Pause motion</button>
+      <button id="btnPalette" class="rowbtn" aria-label="Switch to Dark palette">Dark palette</button>
+    </div>
     <button id="btnCloseSheet">Close</button>
   </div>
 </div>

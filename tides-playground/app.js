@@ -607,7 +607,7 @@ function setCallout(text) {
 }
 function setGate(ok) {
   const was = !btnNext.hidden;
-  if (!ok && document.activeElement===btnNext) btnReset.focus({preventScroll:true});
+  if (!ok && document.activeElement===btnNext) document.getElementById('btnInfo').focus({preventScroll:true});
   btnNext.hidden = !ok;
   calloutEl.classList.toggle('complete',ok);
   btnNext.classList.toggle('ready', ok);
@@ -741,7 +741,7 @@ const targets = (ix) => ({
 });
 function renderDots() {
   dotsEl.innerHTML = STEPS.map((_, i) => `<i class="${i < stepIx ? 'done' : i === stepIx ? 'now' : ''}"></i>`).join('');
-  if(stepIx===0&&document.activeElement===btnBack)btnReset.focus({preventScroll:true});
+  if(stepIx===0&&document.activeElement===btnBack)document.getElementById('btnInfo').focus({preventScroll:true});
   btnBack.hidden = stepIx === 0;
   nextLabel.textContent = ['Meet the Moon','Find the second bulge','Turn the Earth','Bring in the Sun','Ride the tide again'][stepIx];
 }
@@ -766,7 +766,7 @@ function fullReset() {
   Object.assign(S, { m: 0, mT: 0, sun: 1.5, sunT: 1.5, naive: 0, sunAmt: 0, tug: 0, spin: 2.1, spinRate: 0 });
   goto(0);
 }
-btnReset.addEventListener('click', fullReset);
+btnReset.addEventListener('click', ()=>{ closeSheet(); fullReset(); });
 const sheet = document.getElementById('sheet');
 let restoreFocus=null;
 function closeSheet(){sheet.hidden=true;restoreFocus?.focus({preventScroll:true});}

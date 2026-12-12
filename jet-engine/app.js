@@ -262,7 +262,7 @@ function castAt(e, obj) {
 const ST = {
   flow: 0,          // master air movement 0..1
   spoolSpin: 0,     // rad/s
-  windmill: false,  // latched after SUCK gate
+  windmill: false,  // latched after intake spin
   squeeze: 0,       // 0..1
   squeezeLatched: false,
   fuelOn: false,
@@ -317,6 +317,45 @@ function airColor(x, out) {
     out.copy(cCool);
   }
 }
+/* v9.1 stage tube: one coloured stream along the axis so every stage reads as its own picture:
+   blue = cool inlet air, red = squeezed air, yellow = fuel, orange = burning, grey-orange = jet */
+const ZN = 64, ZS = 20, ZX0 = -1.5, ZX1 = 1.7;
+const zonePos = new Float32Array(ZN * ZS * 3), zoneCol = new Float32Array(ZN * ZS * 3);
+const zoneIdx = [];
+for (let i = 0; i < ZN - 1; i++) for (let j = 0; j < ZS; j++) {
+  const a0 = i * ZS + j, a1 = i * ZS + (j + 1) % ZS, b0 = (i + 1) * ZS + j, b1 = (i + 1) * ZS + (j + 1) % ZS;
+  zoneIdx.push(a0, b0, a1, a1, b0, b1);
+}
+const zoneGeo = new THREE.BufferGeometry();
+zoneGeo.setAttribute('position', new THREE.BufferAttribute(zonePos, 3));
+zoneGeo.setAttribute('color', new THREE.BufferAttribute(zoneCol, 3));
+zoneGeo.setIndex(zoneIdx);
+const zoneMat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: .0, depthWrite: false, side: THREE.DoubleSide });
+const zoneMesh = new THREE.Mesh(zoneGeo, zoneMat);
+zoneMesh.frustumCulled = false; zoneMesh.renderOrder = 1; engineGroup.add(zoneMesh);
+const zBlue = new THREE.Color(0x7fb8e6), zRed = new THREE.Color(0xff5a44), zYel = new THREE.Color(0xffd45a), zFire = new THREE.Color(0xff9a30), zJet = new THREE.Color(0xc9a27a);
+const zTmp = new THREE.Color();
+function updateZone() {
+  const on = ST.flow > .02 || ST.lit;
+  zoneMesh.visible = on;
+  if (!on) return;
+  zoneMat.opacity = .3 + .25 * Math.max(ST.squeeze, ST.lit ? 1 : 0) + (ST.lit ? .06 * ST.thrust : 0);
+  for (let i = 0; i < ZN; i++) {
+    const x = ZX0 + (ZX1 - ZX0) * i / (ZN - 1), R = Math.min(.5, airRadius(x, .98) * .92);
+    if (x < -1.25) zTmp.copy(zBlue);
+    else if (x < 0) zTmp.copy(zBlue).lerp(zRed, ST.squeeze * clamp01((x + 1.25) / 1.25));
+    else if (x < .55) {
+      if (ST.lit) zTmp.copy(zFire); else if (ST.fuelOn) zTmp.copy(zRed).lerp(zYel, .75); else zTmp.copy(zBlue).lerp(zRed, ST.squeeze);
+    } else if (x < 1.15) { if (ST.lit) zTmp.copy(zFire); else zTmp.copy(zBlue).lerp(zRed, ST.squeeze); }
+    else if (ST.lit) zTmp.copy(zFire).lerp(zJet, clamp01((x - 1.4) / 2.2)); else zTmp.copy(zBlue).lerp(zRed, ST.squeeze * .5);
+    for (let j = 0; j < ZS; j++) {
+      const k = (i * ZS + j) * 3, a = j / ZS * Math.PI * 2;
+      zonePos[k] = x; zonePos[k + 1] = Math.cos(a) * R; zonePos[k + 2] = Math.sin(a) * R;
+      zoneCol[k] = zTmp.r; zoneCol[k + 1] = zTmp.g; zoneCol[k + 2] = zTmp.b;
+    }
+  }
+  zoneGeo.attributes.position.needsUpdate = true; zoneGeo.attributes.color.needsUpdate = true;
+}
 function updateAir(dt) {
   for (let i = 0; i < AIR_N; i++) {
     const p = airP[i];
@@ -331,6 +370,7 @@ function updateAir(dt) {
   }
   airGeo.attributes.position.needsUpdate = true;
   airGeo.attributes.color.needsUpdate = true;
+  updateZone();
 }
 function updateMist(dt) {
   if (ST.fuelOn && !ST.lit) mist.material.opacity = Math.min(0.9, mist.material.opacity + dt * 1.5);
@@ -346,33 +386,44 @@ function updateMist(dt) {
 }
 
 /* ---------- deliberate learner-paced sequence ---------- */
-const calloutEl = document.getElementById('callout'), hintEl = document.getElementById('hint');
+const calloutEl = document.getElementById('callout');
 const dotsEl = document.getElementById('dots'), btnNext = document.getElementById('btnNext');
 const nextLabel = document.getElementById('nextLabel'), btnBack = document.getElementById('btnBack');
 const motionButton = document.getElementById('btnMotion'), paletteButton = document.getElementById('btnPalette');
 const sheet = document.getElementById('sheet'), canvas = renderer.domElement;
 canvas.tabIndex = 0; canvas.setAttribute('role', 'img');
-let stepIx = 0, gateDone = Array(6).fill(false), fuelAdded = false, action = null, drag = null, holding = false;
+let stepIx = 0, stepDone = Array(6).fill(false), fuelAdded = false, action = null, drag = null, holding = false;
 let pendingPrimaryFocus=false;
 let dark = false, motionOverride = null, previousFocus = null, last = performance.now();
 const CAM_DIR = new THREE.Vector3(-.6,.26,.76).normalize(), tmpV = new THREE.Vector3();
 const busyLabels = {peek:'Opening the engine',spin:'Drawing air in',compress:'Squeezing the air',fuel:'Adding fuel',ignite:'Lighting the fuel',thrust:'Following the exhaust'};
 function renderUI() {
   const busy = !!action || !!drag || holding;
-  nextLabel.textContent = action ? busyLabels[action.kind] : primaryLabel(stepIx,gateDone[stepIx],busy,fuelAdded);
+  nextLabel.textContent = action ? busyLabels[action.kind] : primaryLabel(stepIx,stepDone[stepIx],busy,fuelAdded);
   if(busy&&document.activeElement===btnNext)pendingPrimaryFocus=true;
   function available(el,on){el.disabled=!on;el.inert=!on;el.classList.toggle('not-ready',!on);el.setAttribute('aria-hidden',String(!on));}
   available(btnNext,!busy);
-  available(document.getElementById('btnReset'),stepIx>0||busy||fuelAdded||gateDone.some(Boolean));
+  available(document.getElementById('btnReset'),stepIx>0||busy||fuelAdded||stepDone.some(Boolean));
   if(!busy&&pendingPrimaryFocus){if(document.activeElement===document.body||document.activeElement===btnNext)btnNext.focus({preventScroll:true});pendingPrimaryFocus=false;} btnNext.setAttribute('aria-busy', String(busy));
   available(btnBack,stepIx>0);
-  const fuelView = stepIx === 3 && fuelAdded && !gateDone[3];
-  calloutEl.textContent = gateDone[stepIx] ? BEATS[stepIx].result : fuelView ? 'Fuel mixes with the compressed air. A spark starts the burning.' : BEATS[stepIx].intro;
-  hintEl.textContent = busy || gateDone[stepIx] ? '' : fuelView ? 'Or tap the spark.' : BEATS[stepIx].hint;
+  const fuelView = stepIx === 3 && fuelAdded && !stepDone[3];
+  calloutEl.textContent = stepDone[stepIx] ? BEATS[stepIx].result : fuelView ? 'Fuel mixes with the compressed air. A spark starts the burning.' : BEATS[stepIx].intro;
+  /* the callout carries the lesson line; the class is what paints it, and nothing ever added it */
+  calloutEl.classList.toggle('show', !!calloutEl.textContent.trim());
   dotsEl.innerHTML = BEATS.map((_,i)=>`<i class="${i<stepIx?'done':i===stepIx?'now':''}"></i>`).join('');
-  canvas.setAttribute('aria-label', `${BEATS[stepIx].intro} ${BEATS[stepIx].hint} The named action below does the same thing.`);
+  canvas.setAttribute('aria-label', BEATS[stepIx].intro);
+  scheduleNudge();
   Object.values(glows).forEach(g=>g.visible=false);
-  if (stepIx < 5 && !busy && !gateDone[stepIx]) glows[['casing','spin','squeeze',fuelAdded?'spark':'fuel','nozzle'][stepIx]].visible=true;
+  if (stepIx < 5 && !busy && !stepDone[stepIx]) glows[['casing','spin','squeeze',fuelAdded?'spark':'fuel','nozzle'][stepIx]].visible=true;
+}
+/* One instruction per step: the primary control names the action and nothing else is written on screen.
+   If the learner has not acted after a while, the only extra cue is a quiet pulse on that same control. */
+let nudgeTimer = null;
+function scheduleNudge() {
+  clearTimeout(nudgeTimer); btnNext.classList.remove('nudge');
+  if (action || drag || holding || stepDone[stepIx]) return;
+  const at = stepIx;
+  nudgeTimer = setTimeout(() => { if (at === stepIx && !action && !drag && !holding && !stepDone[stepIx]) btnNext.classList.add('nudge'); }, 6000);
 }
 function refreshVisualState() {
   ST.flow = clamp01(Math.max(Math.abs(ST.spoolSpin)/6,ST.lit?1:0));
@@ -388,7 +439,7 @@ function refreshVisualState() {
   updateAir(0); updateMist(0);
 }
 function restorePose() {
-  const done = gateDone[stepIx], squeezed = stepIx>2 || stepIx===2&&done;
+  const done = stepDone[stepIx], squeezed = stepIx>2 || stepIx===2&&done;
   const lit = stepIx>3 || stepIx===3&&done, spinning = stepIx>1 || stepIx===1&&done;
   Object.assign(ST,{flow:0,spoolSpin:lit?9:spinning?6:0,windmill:spinning,squeeze:squeezed?1:0,squeezeLatched:squeezed,
     fuelOn:lit || stepIx===3&&fuelAdded,lit,thrust:stepIx>4 || stepIx===4&&done?1:0,thrustOn:stepIx>4 || stepIx===4&&done,
@@ -400,7 +451,7 @@ function goto(i) {
   pendingPrimaryFocus=false;action=null;drag=null;holding=false;stepIx=Math.max(0,Math.min(5,i));
   restorePose();renderUI();fitCamera();
 }
-function resetAll() { gateDone=Array(6).fill(false);fuelAdded=false;spool.rotation.x=0;goto(0); }
+function resetAll() { stepDone=Array(6).fill(false);fuelAdded=false;spool.rotation.x=0;goto(0); }
 function applyAction(t) {
   if(!action)return;
   const k=ease(t),from=action.from;
@@ -414,12 +465,12 @@ function applyAction(t) {
 }
 function finishAction() {
   if(!action)return;const kind=action.kind;applyAction(1);
-  if(kind==='fuel')fuelAdded=true;else gateDone[stepIx]=true;
+  if(kind==='fuel')fuelAdded=true;else stepDone[stepIx]=true;
   if(kind==='compress')ST.squeezeLatched=true;
   ST.flash=0;action=null;renderUI();refreshVisualState();fitCamera();
 }
 function startAction(kind=actionKind(stepIx,fuelAdded)) {
-  if(action||drag||holding||gateDone[stepIx])return;
+  if(action||drag||holding||stepDone[stepIx])return;
   action={kind,elapsed:0,duration:actionDuration(kind),from:{ghost:ST.ghost,spoolSpin:ST.spoolSpin,squeeze:ST.squeeze,thrust:ST.thrust}};
   if(kind==='fuel')ST.fuelOn=true;
   if(kind==='ignite')ST.lit=true;
@@ -428,7 +479,7 @@ function startAction(kind=actionKind(stepIx,fuelAdded)) {
 }
 function primary() {
   if(!sheet.hidden||action||drag||holding)return;
-  if(stepIx===5)resetAll();else if(gateDone[stepIx])goto(stepIx+1);else startAction();
+  if(stepIx===5)resetAll();else if(stepDone[stepIx])goto(stepIx+1);else startAction();
 }
 function advanceAction(dt) {
   if(!action)return;
@@ -439,18 +490,18 @@ function advanceAction(dt) {
 /* The same shared state is driven by either the primary action or the scene. */
 canvas.addEventListener('pointerdown',e=>{
   if(!sheet.hidden||action)return;
-  if(stepIx===0&&!gateDone[0]&&castAt(e,casingProxy))startAction('peek');
+  if(stepIx===0&&!stepDone[0]&&castAt(e,casingProxy))startAction('peek');
   else if(stepIx===1){drag={id:e.pointerId,x:e.clientX};canvas.setPointerCapture(e.pointerId);renderUI();}
-  else if(stepIx===2&&!gateDone[2]){holding=true;canvas.setPointerCapture(e.pointerId);renderUI();}
-  else if(stepIx===3&&!gateDone[3]){
+  else if(stepIx===2&&!stepDone[2]){holding=true;canvas.setPointerCapture(e.pointerId);renderUI();}
+  else if(stepIx===3&&!stepDone[3]){
     if(!fuelAdded&&castAt(e,fuelProxy))startAction('fuel');
     else if(fuelAdded&&castAt(e,sparkProxy))startAction('ignite');
-  } else if(stepIx===4&&!gateDone[4]&&castAt(e,nozzleProxy))startAction('thrust');
+  } else if(stepIx===4&&!stepDone[4]&&castAt(e,nozzleProxy))startAction('thrust');
 });
 canvas.addEventListener('pointermove',e=>{
   if(!drag||drag.id!==e.pointerId)return;
   ST.spoolSpin=Math.max(-14,Math.min(14,ST.spoolSpin+(e.clientX-drag.x)*.045));drag.x=e.clientX;
-  if(Math.abs(ST.spoolSpin)>5){gateDone[1]=true;ST.windmill=true;}
+  if(Math.abs(ST.spoolSpin)>5){stepDone[1]=true;ST.windmill=true;}
   refreshVisualState();renderUI();
 });
 function releasePointer(){if(!drag&&!holding)return;drag=null;holding=false;renderUI();}
@@ -459,7 +510,7 @@ btnNext.addEventListener('click',primary);btnBack.addEventListener('click',()=>{
 document.getElementById('btnReset').addEventListener('click',resetAll);
 function applyPalette(){
   document.documentElement.dataset.palette=dark?'dark':'light';
-  paletteButton.textContent=dark?'Light':'Dark';paletteButton.setAttribute('aria-label',dark?'Switch to Light palette':'Switch to Dark palette');paletteButton.setAttribute('aria-pressed',String(dark));
+  paletteButton.textContent=dark?'Light palette':'Dark palette';paletteButton.setAttribute('aria-label',dark?'Switch to Light palette':'Switch to Dark palette');paletteButton.setAttribute('aria-pressed',String(dark));
   scene.children.find(o=>o.isHemisphereLight).intensity=dark?1.65:1.5;
   sun.color.set(0xf4fbff);sun.intensity=dark?1.65:1.8;
   cCool.set(dark?0x92d3df:0x285b6a);air.material.blending=dark?THREE.AdditiveBlending:THREE.NormalBlending;
@@ -469,7 +520,7 @@ paletteButton.addEventListener('click',()=>{dark=!dark;applyPalette()});
 function setReduced(value,manual=true){
   REDUCED=value;if(manual)motionOverride=value;
   if(REDUCED&&action)finishAction();
-  document.documentElement.dataset.motion=REDUCED?'still':'on';motionButton.textContent=REDUCED?'▶':'Ⅱ';
+  document.documentElement.dataset.motion=REDUCED?'still':'on';motionButton.textContent=REDUCED?'Enable motion':'Pause motion';
   motionButton.setAttribute('aria-label',REDUCED?'Enable motion':'Switch to still view');motionButton.setAttribute('aria-pressed',String(REDUCED));
   ST.flash=0;refreshVisualState();
 }
@@ -499,14 +550,15 @@ addEventListener('keydown',e=>{
 });
 
 /* Fit actual visible geometry, including the exhaust, above the fixed dock. */
-function meshes(){const a=[];engineGroup.traverseVisible(o=>{if(o.isMesh&&o.material.visible!==false)a.push(o)});return a;}
+function meshes(){const a=[];engineGroup.traverseVisible(o=>{if(o.isMesh&&o!==zoneMesh&&o.material.visible!==false)a.push(o)});return a;}
 function boxPoints(o){if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();const b=o.geometry.boundingBox,a=[];
   for(const x of[b.min.x,b.max.x])for(const y of[b.min.y,b.max.y])for(const z of[b.min.z,b.max.z])a.push(new THREE.Vector3(x,y,z).applyMatrix4(o.matrixWorld));return a;}
+let breatheZoom=1;let lastTouch=performance.now();addEventListener('pointerdown',()=>{lastTouch=performance.now()},{capture:true});
 function fitCamera(){
   scene.updateMatrixWorld(true);const all=meshes().flatMap(boxPoints);if(!all.length)return;
   const box=new THREE.Box3().setFromPoints(all),center=box.getCenter(new THREE.Vector3());
   const hud=document.getElementById('hud').getBoundingClientRect(),dock=document.getElementById('dock').getBoundingClientRect();
-  const top=hud.bottom+24,bottom=Math.max(top+70,dock.top-24),available=bottom-top,wide=Math.max(80,innerWidth-48);
+  const land=innerWidth>innerHeight*1.15;const top=land?8:hud.bottom+24,bottom=land?Math.min(innerHeight-60,dock.top-6):Math.max(top+70,dock.top-24),available=bottom-top,wide=Math.max(80,innerWidth-(land?24:48));
   const f=Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
   function place(d){camera.position.copy(center).addScaledVector(CAM_DIR,d);camTarget.copy(center);camera.lookAt(camTarget);camera.updateMatrixWorld(true)}
   function rect(){const a=all.map(p=>p.clone().project(camera)),xs=a.map(p=>(p.x+1)*innerWidth/2),ys=a.map(p=>(1-p.y)*innerHeight/2);return{l:Math.min(...xs),r:Math.max(...xs),t:Math.min(...ys),b:Math.max(...ys)}}
@@ -520,27 +572,36 @@ function fitCamera(){
     const shift=right.clone().multiplyScalar(((q.l+q.r)/2-innerWidth/2)*factor).addScaledVector(up,-((q.t+q.b)/2-(top+bottom)/2)*factor);
     camera.position.add(shift);camTarget.add(shift);camera.lookAt(camTarget);camera.updateMatrixWorld(true);
   }
+  if(breatheZoom!==1){const dz=camera.position.distanceTo(camTarget)/breatheZoom;camera.position.copy(camTarget).addScaledVector(CAM_DIR,dz);camera.lookAt(camTarget);camera.updateMatrixWorld(true);}
 }
 function subjectBounds(){scene.updateMatrixWorld(true);camera.updateMatrixWorld(true);return meshes().map((o,i)=>{const a=o.geometry.attributes.position;let l=Infinity,t=Infinity,r=-Infinity,b=-Infinity;
   for(let k=0;k<a.count;k++){tmpV.fromBufferAttribute(a,k).applyMatrix4(o.matrixWorld).project(camera);const x=(tmpV.x+1)*innerWidth/2,y=(1-tmpV.y)*innerHeight/2;l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,y);b=Math.max(b,y)}return{name:o.name||'mesh-'+i,points:[{x:l,y:t},{x:r,y:b}]}})}
-function loop(now){requestAnimationFrame(loop);const raw=Math.max(0,Math.min(.05,(now-last)/1000));last=now;const dt=sheet.hidden?raw:0;
+function loop(now){requestAnimationFrame(loop);const raw=Math.min(.05,(now-last)/1000);last=now;const dt=sheet.hidden?raw:0;
   advanceAction(dt);
-  if(holding&&!gateDone[2]){ST.squeeze=Math.min(1,ST.squeeze+dt/2.2);ST.spoolSpin=Math.min(9,ST.spoolSpin+dt*6);if(ST.squeeze>=.97){ST.squeeze=1;ST.squeezeLatched=true;gateDone[2]=true;renderUI()}}
+  if(holding&&!stepDone[2]){ST.squeeze=Math.min(1,ST.squeeze+dt/2.2);ST.spoolSpin=Math.min(9,ST.spoolSpin+dt*6);if(ST.squeeze>=.97){ST.squeeze=1;ST.squeezeLatched=true;stepDone[2]=true;renderUI()}}
   else if(stepIx===2&&!ST.squeezeLatched&&!action)ST.squeeze=Math.max(0,ST.squeeze-dt/1.5);
   if(!drag&&!action&&!ST.lit&&ST.windmill)ST.spoolSpin+=(2.2-ST.spoolSpin)*(1-Math.pow(.3,dt));
   const visual=REDUCED?0:dt;spool.rotation.x+=ST.spoolSpin*visual;
   if(!action)ST.flash=Math.max(0,ST.flash-dt*2.2);
   refreshVisualState();updateAir(visual);updateMist(visual);
-  const seconds=now/1000;Object.values(glows).forEach((g,i)=>{if(!g.visible)return;if(!g.userData.base)g.userData.base=g.scale.x;g.material.opacity=REDUCED?.75:.65+.2*Math.sin(seconds*2+i);g.scale.setScalar(g.userData.base*(REDUCED?1:1+.04*Math.sin(seconds*2+i)))});
+  const seconds=now/1000;
+  { // v9.5 start-of-step cues: large, slow loops, visual only, never while an action runs
+    const quiet=!action&&!drag&&!holding&&!REDUCED, w=.5+.5*Math.sin(seconds*2.0);
+    if(stepIx===2&&!stepDone[2]&&!ST.squeezeLatched&&ST.squeeze<.8&&!action) ST.squeeze=quiet?.7*w:0;
+    fuelRing.scale.setScalar(quiet&&stepIx===3&&!fuelAdded?1+.45*w:1);
+    sparkDot.scale.setScalar(quiet&&stepIx===3&&fuelAdded&&!stepDone[3]?1+.8*w:1);
+    breatheZoom=quiet&&stepIx===5?1+.12*w:1;
+  }
+  Object.values(glows).forEach((g,i)=>{if(!g.visible)return;if(!g.userData.base)g.userData.base=g.scale.x;const idle=(performance.now()-lastTouch)>3500;g.material.opacity=REDUCED?(idle?.95:.75):idle?.8+.2*Math.sin(seconds*5+i):.65+.2*Math.sin(seconds*2+i);g.scale.setScalar(g.userData.base*(REDUCED?1:idle?1.12+.1*Math.sin(seconds*5+i):1+.04*Math.sin(seconds*2+i)))});
   fitCamera();renderer.render(scene,camera);
 }
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);fitCamera()});
 const initial=Math.max(0,Math.min(5,parseInt(params.get('step')||'0',10)||0));
-for(let i=0;i<initial;i++)gateDone[i]=true;
-if(params.get('gates')==='1')gateDone=Array(6).fill(true);
+for(let i=0;i<initial;i++)stepDone[i]=true;
+if(params.get('all')==='1')stepDone=Array(6).fill(true);
 if(params.get('fuel')==='1')fuelAdded=true;
 applyPalette();setReduced(mqReduce.matches,false);goto(initial);
-if(params.has('qa'))window.__qa={state:()=>({step:stepIx,busy:!!action,dragging:!!drag,holding,gate:!!gateDone[stepIx],fuelAdded,reduced:REDUCED,palette:dark?'dark':'light',kind:action?.kind,progress:action?action.elapsed/action.duration:null,label:nextLabel.textContent,...ST}),subjects:subjectBounds,
+if(params.has('qa'))window.__qa={state:()=>({step:stepIx,busy:!!action,dragging:!!drag,holding,done:!!stepDone[stepIx],fuelAdded,reduced:REDUCED,palette:dark?'dark':'light',kind:action?.kind,progress:action?action.elapsed/action.duration:null,label:nextLabel.textContent,...ST}),subjects:subjectBounds,
   point:name=>{scene.updateMatrixWorld(true);camera.updateMatrixWorld(true);const o={tube:casingProxy,front:casingProxy,fuel:fuelRing,spark:sparkDot,nozzle:nozzleProxy}[name];const p=o.getWorldPosition(new THREE.Vector3()).project(camera);return{x:(p.x+1)*innerWidth/2,y:(1-p.y)*innerHeight/2}},
   ambient:()=>({angle:spool.rotation.x,air:Array.from(airGeo.attributes.position.array.slice(0,12)),mist:Array.from(mistGeo.attributes.position.array.slice(0,12))})};
 requestAnimationFrame(loop);

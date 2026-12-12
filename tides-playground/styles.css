@@ -244,3 +244,8 @@ button:focus-visible,a:focus-visible,#sceneControl:focus-visible { outline:3px s
 #btnNext.finale-ready {box-shadow:0 0 0 3px var(--lesson-edge),0 0 26px color-mix(in srgb,var(--lesson-action) 40%,transparent);animation:tide-finale 1.1s ease-out 1;}
 @keyframes tide-finale {0%{transform:scale(.97)}45%{transform:scale(1.025)}100%{transform:scale(1)}}
 @media(prefers-reduced-motion:reduce){#btnNext.finale-ready {animation:none;}}
+
+/* Settings live in the About sheet; the step screen carries one instruction and one control. */
+#settings { display: grid; gap: 8px; margin: 6px 0 0; }
+.rowbtn { width: 100%; min-height: 48px; border-radius: 12px; border: 1px solid var(--lesson-edge); background: transparent; color: var(--lesson-ink); font-size: 15px; font-weight: 600; text-align: left; padding: 0 14px; cursor: pointer; }
+.rowbtn:active { box-shadow: inset 0 0 0 2px var(--lesson-edge); }

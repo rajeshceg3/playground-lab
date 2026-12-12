@@ -1,6 +1,8 @@
 import * as THREE from './vendor/three.module.js';
 
-const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches || new URLSearchParams(location.search).has('reduced');
+/* The cue waits for the sentence: reading-time floor, the fleet formula. */
+const cueDelay = (q) => REDUCED ? 1800 : Math.min(4600, Math.max(2200, 1000 + (q || '').length * 1000 / 26));
 const Q = new URLSearchParams(location.search);
 
 /* ---------- renderer ---------- */
@@ -694,6 +696,7 @@ const btnNext = document.getElementById('btnNext');
 const nextLabel = document.getElementById('nextLabel');
 const btnBack = document.getElementById('btnBack');
 let stepIx = 0, stepState = {}, gateDone = [], calloutText = '', progressionReady = false;
+let cueAt = 0, dialNudged = false;
 const loopEvents=[];
 
 function setCallout(text) {
@@ -705,7 +708,7 @@ function setCallout(text) {
 }
 function setGate(ok) {
   progressionReady = !!ok;
-  if (!ok && document.activeElement === btnNext) document.getElementById('btnReset').focus();
+  if (!ok && document.activeElement === btnNext) document.getElementById('btnInfo').focus();
   btnNext.hidden = !ok;
   calloutEl.classList.toggle('complete',ok);
 }
@@ -765,6 +768,7 @@ const STEPS = [
       stepState = {};
       S.heatT = S.heat = 0.18;
       dialWrap.hidden = false;
+      dialNudged = false; dialKnob.classList.remove('cue', 'nudge'); dialLabel.classList.remove('cue');
       setDial(S.heat);
       setView('sea'); setCallout(gateDone[1] ? TXT.heatDone : TXT.heat); setGate(!!gateDone[1]);
     },
@@ -773,7 +777,7 @@ const STEPS = [
         gateDone[1] = true; setCallout(TXT.heatDone); setGate(true);
       }
     },
-    exit() { dialWrap.hidden = true; },
+    exit() { dialWrap.hidden = true; dialKnob.classList.remove('cue', 'nudge'); dialLabel.classList.remove('cue'); },
   },
   { // 2 chill the sky: vapor to cloud
     enter() {
@@ -832,7 +836,7 @@ const STEPS = [
 ];
 function renderDots() {
   dotsEl.innerHTML = STEPS.map((_, i) => `<i class="${i < stepIx ? 'done' : i === stepIx ? 'now' : ''}"></i>`).join('');
-  if (stepIx === 0 && document.activeElement === btnBack) document.getElementById('btnReset').focus();
+  if (stepIx === 0 && document.activeElement === btnBack) document.getElementById('btnInfo').focus();
   btnBack.hidden = stepIx === 0;
   nextLabel.textContent = stepIx === 0 ? 'Show me' : stepIx === STEPS.length - 1 ? 'Follow the water again' : 'Next';
 }
@@ -841,6 +845,7 @@ function goto(ix, instant) {
   stepIx = clamp(ix, 0, STEPS.length - 1);
   renderDots();
   STEPS[stepIx].enter();
+  cueAt = performance.now() + cueDelay(calloutText);
   if (instant) setView(viewKind, true);
   if (gateDone[stepIx]) setGate(true);
 }
@@ -857,7 +862,7 @@ function fullReset() {
   for (let i = 0; i < RN; i++) { rain.live[i] = 0; rain.cur[i * 3 + 1] = -50; }
   goto(0);
 }
-document.getElementById('btnReset').addEventListener('click', fullReset);
+document.getElementById('btnReset').addEventListener('click', ()=>{ sheet.hidden=true; fullReset(); });
 const sheet = document.getElementById('sheet');
 let priorFocus=null;
 const sheetClose=document.getElementById('btnCloseSheet');
@@ -877,6 +882,7 @@ sheet.addEventListener('click', e => { if (e.target === sheet) closeSheet(); });
 /* ---------- warmth dial ---------- */
 const dial = document.getElementById('dial');
 const dialKnob = document.getElementById('dialKnob');
+const dialLabel = document.getElementById('dialLabel');
 function setDial(v) {
   S.heatT = clamp(v, 0, 1);
   const h = dial.clientHeight || 200;
@@ -937,10 +943,22 @@ for(const el of [cv,targetButton]) {
 }
 targetButton.addEventListener('click',e=>{if(e.detail===0)activate();});
 function updateTarget() {
-  targetButton.hidden=stepIx<2||stepIx>4||!!gateDone[stepIx]||!!stepState.activated;
+  targetButton.hidden=stepIx<2||stepIx>4||!!gateDone[stepIx]||!!stepState.activated||performance.now()<cueAt;
   if(targetButton.hidden)return;
   const p=targetPoint(); targetButton.style.left=p.x+'px';targetButton.style.top=p.y+'px';
   targetButton.setAttribute('aria-label',stepIx===2?'Cool the sky':stepIx===3?'Let the cloud rain':'Water drop. Drag along the river, or press Enter to follow it home');
+}
+/* Step 1's cue is the knob itself: a ring on the control, then one nudge up.
+   A hotspot button here would sit on the knob and swallow the drag. */
+function updateDialCue() {
+  const on = stepIx === 1 && !gateDone[1] && performance.now() >= cueAt;
+  dialKnob.classList.toggle('cue', on);
+  dialLabel.classList.toggle('cue', on);
+  if (on && !dialNudged) {
+    dialNudged = true;
+    dialKnob.classList.add('nudge');
+    setTimeout(() => dialKnob.classList.remove('nudge'), 900);
+  }
 }
 // Native slider keeps its continuous warmth control, with one-key endpoints.
 dial.addEventListener('keydown',e=>{if(e.key==='Home'||e.key==='End'){setDial(e.key==='End'?1:0);e.preventDefault();}});
@@ -1111,6 +1129,7 @@ function frame() {
   if(rainbowOn){const fade=REDUCED||gateDone[5]?1:smoothstep(0,1.4,stepState.stageT);finaleRainbow.children.forEach(o=>o.material.opacity=fade*(sceneMode==='light'?.48:.40));}
   applyCamera(dt);
   updateTarget();
+  updateDialCue();
   renderer.info.autoReset=false;renderer.info.reset();
   renderWaterReflection();
   renderer.render(scene, camera);
