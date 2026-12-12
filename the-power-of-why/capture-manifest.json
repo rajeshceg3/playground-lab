@@ -1,0 +1,61 @@
+{
+ "source_url": "https://the-power-of-why.pages.dev/",
+ "final_url": "https://the-power-of-why.pages.dev/",
+ "origin": "https://the-power-of-why.pages.dev",
+ "captured_at": "2026-12-12T10:41:51.944Z",
+ "nav_error": null,
+ "dom_title": "The Power of Why",
+ "dom_html_sha256": "de75468bcfa49bc389be8dd69302d07607bbee6acf203f3cd8aebcc3ec66ca90",
+ "dom_html_bytes": 6893,
+ "text_len": 78,
+ "canvas": 0,
+ "doc_status": 200,
+ "page_errors": [],
+ "console_errors": [],
+ "files": [
+  {
+   "path": "app.js",
+   "url": "https://the-power-of-why.pages.dev/app.js",
+   "status": 200,
+   "mime": "application/javascript",
+   "type": "Script",
+   "size": 14804,
+   "sha256": "057068db3512def155ba7fd92cabb91c500c6d1c5b3f46a66a7a0d66d8ed71fb",
+   "error": null
+  },
+  {
+   "path": "index.html",
+   "url": "https://the-power-of-why.pages.dev/",
+   "status": 200,
+   "mime": "text/html",
+   "type": "Document",
+   "size": 3230,
+   "sha256": "772d864a8ca635a99e63e8a0296c0680a3575b83f94a64bb3f4e7eacce62fd6e",
+   "error": null
+  },
+  {
+   "path": "kit.js",
+   "url": "https://the-power-of-why.pages.dev/kit.js",
+   "status": 200,
+   "mime": "application/javascript",
+   "type": "Script",
+   "size": 5250,
+   "sha256": "27a8d52d5d1af883cbe7d337dcead30133c56dffd9b0b2ad0b637d92091bf150",
+   "error": null
+  },
+  {
+   "path": "styles.css",
+   "url": "https://the-power-of-why.pages.dev/styles.css",
+   "status": 200,
+   "mime": "text/css",
+   "type": "Stylesheet",
+   "size": 10136,
+   "sha256": "73ec65b5f11f97af992030a5be3b8dff4a53214ff1f107b6f6dc75136fca1257",
+   "error": null
+  }
+ ],
+ "external": [],
+ "failures": [],
+ "filed_at": "2026-12-12",
+ "filed_into": "playground-lab/the-power-of-why"
+}

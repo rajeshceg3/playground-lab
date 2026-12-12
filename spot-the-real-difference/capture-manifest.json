@@ -1,0 +1,61 @@
+{
+ "source_url": "https://spot-the-real-difference.pages.dev/",
+ "final_url": "https://spot-the-real-difference.pages.dev/",
+ "origin": "https://spot-the-real-difference.pages.dev",
+ "captured_at": "2026-12-12T10:41:05.045Z",
+ "nav_error": null,
+ "dom_title": "Spot the Real Difference",
+ "dom_html_sha256": "d6e6ad277e2fc9daf351f951c4af910f185030252e766f98738bc0f29b71ea02",
+ "dom_html_bytes": 9189,
+ "text_len": 98,
+ "canvas": 0,
+ "doc_status": 200,
+ "page_errors": [],
+ "console_errors": [],
+ "files": [
+  {
+   "path": "app.js",
+   "url": "https://spot-the-real-difference.pages.dev/app.js",
+   "status": 200,
+   "mime": "application/javascript",
+   "type": "Script",
+   "size": 14856,
+   "sha256": "dacc59107fdb6fc1c2a495067886dd0fa2d3aa438ba871db120d2eae1e5a103b",
+   "error": null
+  },
+  {
+   "path": "index.html",
+   "url": "https://spot-the-real-difference.pages.dev/",
+   "status": 200,
+   "mime": "text/html",
+   "type": "Document",
+   "size": 2829,
+   "sha256": "76df19d830b572266de59997dfd11238d60c0d8920944c951a95ba511e6425c6",
+   "error": null
+  },
+  {
+   "path": "kit.js",
+   "url": "https://spot-the-real-difference.pages.dev/kit.js",
+   "status": 200,
+   "mime": "application/javascript",
+   "type": "Script",
+   "size": 5250,
+   "sha256": "d70d79d9a42ff870bd1d4aa89620d01d7c6ed7d9832fb41b5724b90e6f4a6012",
+   "error": null
+  },
+  {
+   "path": "styles.css",
+   "url": "https://spot-the-real-difference.pages.dev/styles.css",
+   "status": 200,
+   "mime": "text/css",
+   "type": "Stylesheet",
+   "size": 10184,
+   "sha256": "431e7431e2435ebfc3ad34bb487b0f511367dbc429f06e8e8c42e9df77ede2b2",
+   "error": null
+  }
+ ],
+ "external": [],
+ "failures": [],
+ "filed_at": "2026-12-12",
+ "filed_into": "playground-lab/spot-the-real-difference"
+}

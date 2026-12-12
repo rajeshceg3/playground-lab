@@ -1,0 +1,61 @@
+{
+ "source_url": "https://inventors-workshop.pages.dev/",
+ "final_url": "https://inventors-workshop.pages.dev/",
+ "origin": "https://inventors-workshop.pages.dev",
+ "captured_at": "2026-12-12T10:38:18.765Z",
+ "nav_error": null,
+ "dom_title": "Inventor's Workshop",
+ "dom_html_sha256": "e1613fec1097be33d2fbaf6bea072c645c636d1862a1d87e0604f9c306f8339c",
+ "dom_html_bytes": 6249,
+ "text_len": 102,
+ "canvas": 0,
+ "doc_status": 200,
+ "page_errors": [],
+ "console_errors": [],
+ "files": [
+  {
+   "path": "app.js",
+   "url": "https://inventors-workshop.pages.dev/app.js",
+   "status": 200,
+   "mime": "application/javascript",
+   "type": "Script",
+   "size": 16976,
+   "sha256": "ed0ee7fa2b12024f74c72a4bf4b6352292ada26b741d0d812783d7b6bbb25132",
+   "error": null
+  },
+  {
+   "path": "index.html",
+   "url": "https://inventors-workshop.pages.dev/",
+   "status": 200,
+   "mime": "text/html",
+   "type": "Document",
+   "size": 3109,
+   "sha256": "b0a6d2bc3cb72fa7edafb876c7ec52400308903449d4a88bc456684a6a9bf89f",
+   "error": null
+  },
+  {
+   "path": "kit.js",
+   "url": "https://inventors-workshop.pages.dev/kit.js",
+   "status": 200,
+   "mime": "application/javascript",
+   "type": "Script",
+   "size": 5250,
+   "sha256": "9f0becbaf9225c96d27dc971b984506bcb318bab6a2fb07987d84f67ed57cac4",
+   "error": null
+  },
+  {
+   "path": "styles.css",
+   "url": "https://inventors-workshop.pages.dev/styles.css",
+   "status": 200,
+   "mime": "text/css",
+   "type": "Stylesheet",
+   "size": 10136,
+   "sha256": "73ec65b5f11f97af992030a5be3b8dff4a53214ff1f107b6f6dc75136fca1257",
+   "error": null
+  }
+ ],
+ "external": [],
+ "failures": [],
+ "filed_at": "2026-12-12",
+ "filed_into": "playground-lab/inventors-workshop"
+}
